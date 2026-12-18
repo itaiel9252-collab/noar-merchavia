@@ -97,7 +97,7 @@
           <label class="text-sm font-bold">שם מדריך:</label>
           <input type="text" id="mine-filter" oninput="renderMine()" placeholder="הזן את שמך..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
-        <div id="mine-list" class="space-y-3.5"></div>
+        <div id="mine-list" class="space-y-4"></div>
       </section>
 
       <!-- לוח רכז -->
@@ -138,14 +138,14 @@
           <input type="text" id="f-search" oninput="renderDash()" placeholder="חיפוש..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
 
-        <div class="space-y-3.5">
+        <div class="space-y-4">
           <h3 class="text-lg font-extrabold text-blue-950">דיווחי נוכחות</h3>
-          <div id="dash-att" class="space-y-3.5"></div>
+          <div id="dash-att" class="space-y-4"></div>
         </div>
 
-        <div class="space-y-3.5 pt-4 border-t border-slate-200">
+        <div class="space-y-4 pt-4 border-t border-slate-200">
           <h3 class="text-lg font-extrabold text-slate-700">פעולות רכז (רישום חניכים, מחיקה וכדומה)</h3>
-          <div id="dash-adm" class="space-y-3.5"></div>
+          <div id="dash-adm" class="space-y-4"></div>
         </div>
       </section>
     </main>
@@ -186,17 +186,23 @@
       document.getElementById('mine-filter').value = savedGuide;
     }
 
-    function statusActiveStyle(st) {
+    function statusTextColor(st) {
+      if (st === 'נוכח') return '#15803d';
+      if (st === 'איחור') return '#d97706';
+      if (st === 'רישום') return '#1d4ed8';
+      return '#dc2626';
+    }
+
+    function statusSelectedStyle(st) {
       if (st === 'נוכח') return 'background-color:#16a34a;color:#ffffff;border-color:#15803d;';
       if (st === 'איחור') return 'background-color:#f59e0b;color:#ffffff;border-color:#d97706;';
       return 'background-color:#dc2626;color:#ffffff;border-color:#b91c1c;';
     }
 
-    function statusBadgeStyle(st) {
-      if (st === 'נוכח') return 'background-color:#dcfce7;color:#166534;';
-      if (st === 'איחור') return 'background-color:#fef3c7;color:#92400e;';
-      if (st === 'רישום') return 'background-color:#dbeafe;color:#1e40af;';
-      return 'background-color:#fee2e2;color:#b91c1c;';
+    function statusIdleStyle(st) {
+      if (st === 'נוכח') return 'background-color:#f0fdf4;color:#15803d;border-color:#bbf7d0;';
+      if (st === 'איחור') return 'background-color:#fffbeb;color:#b45309;border-color:#fde68a;';
+      return 'background-color:#fef2f2;color:#b91c1c;border-color:#fecaca;';
     }
 
     function setRoleTab(r) {
@@ -273,7 +279,7 @@
           <div class="flex flex-wrap gap-1.5">
             ${['נוכח', 'איחור', 'חסר'].map(st => {
               const active = s.status === st;
-              return `<button type="button" onclick="roster[${i}].status='${st}';renderRoster()" style="${active ? statusActiveStyle(st) : ''}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition ${active ? 'shadow' : 'bg-white text-slate-600 border-slate-300'}">${st}</button>`;
+              return `<button type="button" onclick="roster[${i}].status='${st}';renderRoster()" style="${active ? statusSelectedStyle(st) : statusIdleStyle(st)}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition ${active ? 'shadow' : ''}">${st}</button>`;
             }).join('')}
             <input type="text" value="${s.notes}" oninput="roster[${i}].notes=this.value" placeholder="הערה" class="px-2.5 py-1.5 rounded-lg border text-xs w-32 bg-white">
           </div>
@@ -349,11 +355,11 @@
       return Object.values(m).reverse();
     }
 
-    function toggleDet(id) {
-      const el = document.getElementById('det-' + id);
+    function toggleDetails(id) {
+      const det = document.getElementById('det-' + id);
       const btn = document.getElementById('det-btn-' + id);
-      const hidden = el.classList.toggle('hidden');
-      btn.textContent = hidden ? 'פירוט ▼' : 'פירוט ▲';
+      const isHidden = det.classList.toggle('hidden');
+      btn.textContent = isHidden ? 'פירוט ▼' : 'פירוט ▲';
     }
 
     function cardHtml(g, id, canDelete) {
@@ -366,7 +372,7 @@
       const aRate = tot ? Math.round((a / tot) * 100) : 0;
 
       return `
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
           <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div class="flex flex-wrap gap-2 items-center">
@@ -377,24 +383,24 @@
               ${adm ? '' : `
                 <div class="text-sm text-slate-600 mt-1">מדריך: <b>${g.guide}</b></div>
                 <div class="flex gap-2 mt-2">
-                  <span style="${statusBadgeStyle('נוכח')}" class="text-xs px-3 py-0.5 rounded-full font-bold">נוכחות: ${pRate}%</span>
-                  <span style="${statusBadgeStyle('חסר')}" class="text-xs px-3 py-0.5 rounded-full font-bold">חיסור: ${aRate}%</span>
+                  <span class="text-xs bg-emerald-100 text-emerald-800 px-3 py-0.5 rounded-full font-bold">נוכחות: ${pRate}%</span>
+                  <span class="text-xs bg-red-100 text-red-800 px-3 py-0.5 rounded-full font-bold">חיסור: ${aRate}%</span>
                 </div>
               `}
             </div>
             <div class="flex gap-2">
-              ${canDelete ? `<button type="button" onclick="delGroup('${id}')" class="px-3.5 py-2 rounded-xl bg-red-50 text-red-700 text-xs sm:text-sm font-bold">מחק</button>` : ''}
-              <button type="button" id="det-btn-${id}" onclick="toggleDet('${id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs sm:text-sm font-bold">פירוט ▼</button>
+              ${canDelete ? `<button type="button" onclick="delGroup('${id}')" class="px-3.5 py-2 rounded-xl bg-red-50 text-red-700 text-sm font-bold">מחק</button>` : ''}
+              <button type="button" id="det-btn-${id}" onclick="toggleDetails('${id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 text-sm font-bold">פירוט ▼</button>
             </div>
           </div>
           <div id="det-${id}" class="hidden border-t border-slate-200 p-3.5 bg-slate-50 space-y-2">
             ${g.items.map(r => `
-              <div class="bg-white p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base">
-                <div class="flex flex-wrap items-center gap-2">
+              <div class="bg-white p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-base">
+                <div>
                   <b>${r.student}</b>
                   <span class="text-slate-400">—</span>
-                  <span style="${statusBadgeStyle(r.status)}" class="text-xs px-2.5 py-0.5 rounded-full font-bold">${r.status}</span>
-                  ${r.notes ? `<span class="text-xs text-slate-500">${r.notes}</span>` : ''}
+                  <span style="color:${statusTextColor(r.status)};" class="font-extrabold">${r.status}</span>
+                  <span class="text-xs text-slate-500 mr-1">${r.notes || ''}</span>
                 </div>
                 <div class="flex gap-1.5">
                   <button type="button" onclick="openEdit(${r.rowIndex},'${(r.status||'').replace(/'/g,"\\'")}','${(r.notes||'').replace(/'/g,"\\'")}','${(r.student||'').replace(/'/g,"\\'")}')" class="px-2.5 py-1 rounded bg-blue-50 text-blue-700 text-xs font-bold">ערוך</button>
@@ -445,8 +451,8 @@
         const id = x === 'נוכח' ? 'st-present' : (x === 'איחור' ? 'st-late' : 'st-absent');
         const btn = document.getElementById(id);
         const active = x === st;
-        btn.className = 'py-2 rounded-xl text-sm font-bold border transition ' + (active ? 'shadow' : 'bg-white text-slate-600 border-slate-300');
-        btn.setAttribute('style', active ? statusActiveStyle(x) : '');
+        btn.className = 'py-2 rounded-xl text-sm font-bold border transition ' + (active ? 'shadow' : '');
+        btn.setAttribute('style', active ? statusSelectedStyle(x) : statusIdleStyle(x));
       });
     }
 
