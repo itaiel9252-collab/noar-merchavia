@@ -15,6 +15,8 @@
     body{font-family:'Heebo',sans-serif}
     @keyframes tapShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
     .tap-shake{animation:tapShake .18s ease-in-out}
+    .no-scrollbar::-webkit-scrollbar{display:none}
+    .no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
@@ -38,25 +40,25 @@
 
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
     <header class="bg-blue-900 text-white sticky top-0 z-20 shadow-md">
-      <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-3">
-          <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-11 h-11 object-contain rounded-lg bg-white p-1 shrink-0">
-          <div>
-            <div class="font-extrabold text-lg leading-tight">נוער מרחביה</div>
-            <div id="role-label" class="text-xs text-blue-200"></div>
+      <div class="max-w-6xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 shrink-0">
+          <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-9 h-9 object-contain rounded-lg bg-white p-0.5 shrink-0">
+          <div class="leading-tight">
+            <div class="font-extrabold text-sm sm:text-base whitespace-nowrap">נוער מרחביה</div>
+            <div id="role-label" class="text-[11px] text-blue-200 whitespace-nowrap"></div>
           </div>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">לוח בקרה</button>
-          <button type="button" id="btn-grades" onclick="showTab('grades')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">שכבות</button>
-          <button type="button" id="btn-kids" onclick="showTab('kids')" class="hidden relative px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">
+        <nav class="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">לוח בקרה</button>
+          <button type="button" id="btn-grades" onclick="showTab('grades')" class="hidden px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">שכבות</button>
+          <button type="button" id="btn-kids" onclick="showTab('kids')" class="hidden relative px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">
             חניכים
             <span id="kids-badge" class="hidden absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[11px] leading-[18px] text-center font-extrabold">!</span>
           </button>
-          <button type="button" id="btn-form" onclick="showTab('form')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">טופס דיווח</button>
-          <button type="button" id="btn-mine" onclick="showTab('mine')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-700 hover:bg-blue-600 font-bold">הדיווחים שלי</button>
-          <button type="button" onclick="logout()" class="px-3 py-1.5 rounded-lg text-sm bg-red-600 hover:bg-red-700 font-bold">יציאה</button>
-        </div>
+          <button type="button" id="btn-form" onclick="showTab('form')" class="hidden px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">טופס דיווח</button>
+          <button type="button" id="btn-mine" onclick="showTab('mine')" class="hidden px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-blue-700 hover:bg-blue-600 font-bold whitespace-nowrap shrink-0">הדיווחים שלי</button>
+          <button type="button" onclick="logout()" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-red-600 hover:bg-red-700 font-bold whitespace-nowrap shrink-0">יציאה</button>
+        </nav>
       </div>
     </header>
 
