@@ -18,7 +18,6 @@
     .no-scrollbar::-webkit-scrollbar{display:none}
     .no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
     .header-solid{background-color:#172554;isolation:isolate}
-    .header-logo-watermark{background-image:url('logo.jpg');background-size:130px auto;background-position:left center;background-repeat:no-repeat;opacity:.14;pointer-events:none}
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
@@ -26,9 +25,9 @@
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-8 w-full max-w-md border border-slate-200/80">
       <div class="text-center mb-6">
-        <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-40 mx-auto mb-3 rounded-xl shadow-sm bg-white p-1">
+        <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-60 sm:w-72 max-w-full mx-auto mb-3 object-contain select-none">
         <h1 class="text-2xl font-extrabold text-blue-950">נוער מרחביה</h1>
-        <p class="text-slate-500 text-sm mt-1">הזן קוד כניסה (מדריך או צוות בוגר)</p>
+        <p class="text-slate-500 text-sm mt-1">הזן קוד בחי מדריך או צוות בוגר</p>
       </div>
       <input type="password" id="pass-input" onkeydown="if(event.key==='Enter')login()" placeholder="קוד כניסה..." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center mb-3 focus:ring-2 focus:ring-blue-600 focus:outline-none">
       <p id="pass-err" class="text-red-600 text-sm text-center hidden mb-3 font-medium">קוד שגוי</p>
@@ -38,7 +37,6 @@
 
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
     <header class="header-solid relative text-white sticky top-0 z-30 shadow-md">
-      <div aria-hidden="true" class="header-logo-watermark absolute inset-0 z-0"></div>
       <div class="relative z-10 max-w-6xl mx-auto px-3 pt-2 pb-1.5 flex items-center justify-between gap-2">
         <div class="leading-tight min-w-0">
           <div class="font-extrabold text-base sm:text-lg whitespace-nowrap">נוער מרחביה</div>
