@@ -566,7 +566,7 @@
         statusEl.className = 'text-xs font-medium text-emerald-700';
         statusEl.classList.remove('hidden');
         nameInput.value = '';
-        setTimeout(loadDashboardData, 1000);
+        setTimeout(loadDashboardData, 1500);
       } catch (e) {
         statusEl.textContent = 'שגיאה בהוספת החניך.';
         statusEl.className = 'text-xs font-medium text-red-600';
@@ -740,7 +740,7 @@
             adminPassword: ADMIN_PASSWORD
           })
         });
-        setTimeout(loadDashboardData, 1000);
+        setTimeout(loadDashboardData, 1500);
       } catch (e) {
         alert('שגיאה במחיקת הדיווח.');
       }
@@ -772,7 +772,10 @@
     }
 
     async function saveEditRecord() {
-      if (!editingRowIndex) return;
+      if (!editingRowIndex) {
+        alert('שגיאה: חסר מספר שורה לעריכה.');
+        return;
+      }
       const newNotes = document.getElementById('edit-notes-input').value.trim();
       closeEditModal();
       const payload = {
@@ -794,7 +797,7 @@
         setTimeout(() => {
           if (currentRole === 'admin') loadDashboardData();
           else loadMyReports();
-        }, 1000);
+        }, 1500);
       } catch (e) {
         alert('שגיאה בעדכון הדיווח.');
       }
@@ -813,7 +816,7 @@
             adminPassword: ADMIN_PASSWORD
           })
         });
-        setTimeout(loadDashboardData, 1000);
+        setTimeout(loadDashboardData, 1500);
       } catch (e) {
         alert('שגיאה במחיקת הדיווח.');
       }
