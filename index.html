@@ -18,6 +18,7 @@
     .no-scrollbar::-webkit-scrollbar{display:none}
     .no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
     .header-solid{background-color:#172554;isolation:isolate}
+    .logo-trim-right{clip-path:inset(0 3% 0 0)}
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
@@ -25,8 +26,8 @@
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-8 w-full max-w-md border border-slate-200/80">
       <div class="text-center mb-6">
-        <div class="w-60 sm:w-72 mx-auto mb-3 bg-white flex items-center justify-center">
-          <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-full h-auto object-contain select-none">
+        <div class="w-60 sm:w-72 mx-auto mb-3 overflow-hidden bg-white flex items-center justify-center">
+          <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-full h-auto object-contain select-none logo-trim-right">
         </div>
         <h1 class="text-2xl font-extrabold text-blue-950">נוער מרחביה</h1>
         <p class="text-slate-500 text-sm mt-1">הזן קוד כניסה</p>
@@ -39,26 +40,26 @@
 
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
     <header class="header-solid relative text-white sticky top-0 z-30 shadow-md">
-      <div class="relative z-10 max-w-6xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <img src="logo.jpg" alt="" onerror="this.style.display='none'" class="h-10 w-auto bg-white rounded-lg p-1 shrink-0">
+      <div class="relative z-10 max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="logo.jpg" alt="" onerror="this.style.display='none'" class="h-12 w-auto bg-white rounded-lg p-1 shrink-0 logo-trim-right">
           <div class="leading-tight min-w-0">
-            <div class="font-extrabold text-base sm:text-lg whitespace-nowrap">נוער מרחביה</div>
-            <div id="role-label" class="text-xs text-blue-200 whitespace-nowrap"></div>
+            <div class="font-extrabold text-lg sm:text-xl whitespace-nowrap">נוער מרחביה</div>
+            <div id="role-label" class="text-xs sm:text-sm text-blue-200 whitespace-nowrap"></div>
           </div>
         </div>
-        <button type="button" onclick="logout()" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm bg-red-600 hover:bg-red-700 font-bold whitespace-nowrap shrink-0">יציאה</button>
+        <button type="button" onclick="logout()" class="px-4 py-2 rounded-lg text-xs sm:text-sm bg-red-600 hover:bg-red-700 font-bold whitespace-nowrap shrink-0">יציאה</button>
       </div>
       <div class="relative z-10 border-t border-white/15 bg-[#172554]">
-        <nav class="max-w-6xl mx-auto px-4 py-2 flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar">
-          <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">לוח בקרה</button>
-          <button type="button" id="btn-grades" onclick="showTab('grades')" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">שכבות</button>
-          <button type="button" id="btn-kids" onclick="showTab('kids')" class="hidden relative px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">
+        <nav class="max-w-6xl mx-auto px-4 py-2.5 flex flex-nowrap items-center gap-2.5 overflow-x-auto no-scrollbar">
+          <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">לוח בקרה</button>
+          <button type="button" id="btn-grades" onclick="showTab('grades')" class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">שכבות</button>
+          <button type="button" id="btn-kids" onclick="showTab('kids')" class="hidden relative px-3.5 py-2 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">
             חניכים
             <span id="kids-badge" class="hidden absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[11px] leading-[18px] text-center font-extrabold">!</span>
           </button>
-          <button type="button" id="btn-form" onclick="showTab('form')" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">טופס דיווח</button>
-          <button type="button" id="btn-mine" onclick="showTab('mine')" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm bg-blue-700 hover:bg-blue-600 font-bold whitespace-nowrap shrink-0">הדיווחים שלי</button>
+          <button type="button" id="btn-form" onclick="showTab('form')" class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">טופס דיווח</button>
+          <button type="button" id="btn-mine" onclick="showTab('mine')" class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm bg-blue-700 hover:bg-blue-600 font-bold whitespace-nowrap shrink-0">הדיווחים שלי</button>
         </nav>
       </div>
     </header>
@@ -128,7 +129,7 @@
           <h2 class="text-2xl font-extrabold text-blue-950">שכבות</h2>
           <select id="g-select" onchange="renderGradesTab()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold">
             <option value="ד'">ד'</option><option value="ה'">ה'</option><option value="ו'">ו'</option>
-            <option value="ז'">ז'</option><option value="ח'">ח'</opt}ion><option value="ט'">ט'</option>
+            <option value="ז'">ז'</option><option value="ח'">ח'</option><option value="ט'">ט'</option>
             <option value="י'">י'</option><option value='י"א'>י"א</option><option value='י"ב'>י"ב</option>
           </select>
         </div>
@@ -424,7 +425,7 @@
       const inp = document.getElementById(isNew ? 'add-once' : 'add-reg');
       const name = inp.value.trim(); if (!name) return;
       const g = document.getElementById('grade-select').value;
-      if (!isNew && g) {
+    }  if (!isNew && g) {
         const custom = getCustomRoster();
         custom[g] = custom[g] || { added: [], removed: [] };
         custom[g].removed = custom[g].removed.filter(x => x !== name);
