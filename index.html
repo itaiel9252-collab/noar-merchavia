@@ -262,8 +262,6 @@
     let allRecords = [];
     let dataLoaded = false;
     let currentGroupsMapByKey = {};
-    let editingRowIndex = null;
-    let editingStatus = 'נוכח';
 
     document.getElementById('activity-date').valueAsDate = new Date();
     document.getElementById('password-input').addEventListener('keydown', e => {
@@ -309,6 +307,13 @@
         r.status === 'רישום' ||
         r.status === 'מחיקה'
       );
+    }
+
+    function statusBadgeStyle(st) {
+      if (st === 'נוכח') return 'background-color:#dcfce7;color:#166534;';
+      if (st === 'איחור') return 'background-color:#fef3c7;color:#92400e;';
+      if (st === 'רישום') return 'background-color:#dbeafe;color:#1e40af;';
+      return 'background-color:#fee2e2;color:#b91c1c;';
     }
 
     function toggleOtherActivity() {
@@ -389,7 +394,7 @@
 
     async function fetchRecordsSilently() {
       try {
-        const res = await fetch(SCRIPT_URL + '?t=' + Date.now());
+        const res = await fetch(SCRIPT_URL);
         allRecords = await res.json();
         dataLoaded = true;
       } catch (e) {}
@@ -418,10 +423,13 @@
       )].sort();
 
       students = knownNames.map(name => ({ name, status: 'נוכח', notes: '', oneTime: false }));
-      info.textContent = knownNames.length > 0
-        ? `נטענו אוטומטית ${knownNames.length} חניכים מוכרים משכבה ${grade}`
-        : `אין עדיין היסטוריית חניכים לשכבה ${grade}. הוסף חניכים למטה.`;
-      info.classList.remove('hidden');
+      if (knownNames.length > 0) {
+        info.textContent = `נטענו אוטומטית ${knownNames.length} חניכים מוכרים משכבה ${grade}`;
+        info.classList.remove('hidden');
+      } else {
+        info.textContent = `אין עדיין היסטוריית חניכים לשכבה ${grade}. הוסף חניכים למטה.`;
+        info.classList.remove('hidden');
+      }
       renderStudents();
     }
 
@@ -438,13 +446,6 @@
     function setStudentStatus(idx, status) { students[idx].status = status; renderStudents(); }
     function setStudentNotes(idx, notes) { students[idx].notes = notes; }
     function removeStudent(idx) { students.splice(idx, 1); renderStudents(); }
-
-    function statusBadgeStyle(st) {
-      if (st === 'נוכח') return 'background-color:#dcfce7;color:#166534;';
-      if (st === 'איחור') return 'background-color:#fef3c7;color:#92400e;';
-      if (st === 'רישום') return 'background-color:#dbeafe;color:#1e40af;';
-      return 'background-color:#fee2e2;color:#b91c1c;';
-    }
 
     function renderStudents() {
       const container = document.getElementById('students-list');
@@ -467,15 +468,6 @@
           </div>
         </div>
       `).join('');
-    }
-
-    async function postPayload(payload) {
-      await fetch(SCRIPT_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
     }
 
     async function submitAttendance() {
@@ -520,7 +512,12 @@
       btn.textContent = 'שולח ושומר בגיליון...';
 
       try {
-        await postPayload({ records });
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ records })
+        });
         statusBox.textContent = 'הדיווח נשלח ונשמר אוטומטית ב-Google Sheets!';
         statusBox.className = 'mb-4 p-3 rounded-xl text-sm font-medium text-center bg-emerald-100 text-emerald-800';
         statusBox.classList.remove('hidden');
@@ -555,7 +552,9 @@
       const date = new Date().toLocaleDateString('he-IL');
       const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
       const record = {
-        date, time, grade,
+        date,
+        time,
+        grade,
         guide: 'רכז נוער',
         student: name,
         status: 'רישום',
@@ -564,7 +563,12 @@
       };
 
       try {
-        await postPayload({ records: [record] });
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ records: [record] })
+        });
         statusEl.textContent = `החניך "${name}" נוסף בהצלחה לשכבה ${grade} (${isOneTime ? 'חד-פעמי' : 'קבוע'})!`;
         statusEl.className = 'text-xs font-medium text-emerald-700';
         statusEl.classList.remove('hidden');
@@ -581,7 +585,7 @@
       const container = document.getElementById('my-reports-container');
       container.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">טוען דיווחים...</div>';
       try {
-        const res = await fetch(SCRIPT_URL + '?t=' + Date.now());
+        const res = await fetch(SCRIPT_URL);
         allRecords = await res.json();
         dataLoaded = true;
         renderMyReports();
@@ -610,7 +614,6 @@
         return;
       }
 
-      currentGroupsMapByKey = {};
       const groups = groupRecords(filtered);
       container.innerHTML = groups.map((g, idx) => buildGroupCardHtml(g, `my-${idx}`, false)).join('');
     }
@@ -619,7 +622,7 @@
       const attContainer = document.getElementById('dashboard-attendance-groups');
       attContainer.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">טוען נתונים מהגיליון...</div>';
       try {
-        const res = await fetch(SCRIPT_URL + '?t=' + Date.now());
+        const res = await fetch(SCRIPT_URL);
         allRecords = await res.json();
         dataLoaded = true;
         renderDashboard();
@@ -731,12 +734,24 @@
       if (!confirm(`האם למחוק את כל הדיווח של שכבה ${group.grade} (${group.date}, ${group.items.length} שורות)?`)) return;
 
       try {
-        await postPayload({ action: 'deleteGroup', rowIndexes, adminPassword: ADMIN_PASSWORD });
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'deleteGroup',
+            rowIndexes,
+            adminPassword: ADMIN_PASSWORD
+          })
+        });
         setTimeout(loadDashboardData, 1500);
       } catch (e) {
         alert('שגיאה במחיקת הדיווח.');
       }
     }
+
+    let editingRowIndex = null;
+    let editingStatus = 'נוכח';
 
     function editRecord(rowIndex, currentStatus, currentNotes, studentName) {
       editingRowIndex = rowIndex;
@@ -777,7 +792,12 @@
       else payload.guidePassword = GUIDE_PASSWORD;
 
       try {
-        await postPayload(payload);
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
         setTimeout(() => {
           if (currentRole === 'admin') loadDashboardData();
           else loadMyReports();
@@ -790,7 +810,16 @@
     async function deleteRecord(rowIndex, studentName) {
       if (!confirm(`האם למחוק את הדיווח של ${studentName} מהגיליון?`)) return;
       try {
-        await postPayload({ action: 'delete', rowIndex, adminPassword: ADMIN_PASSWORD });
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'delete',
+            rowIndex,
+            adminPassword: ADMIN_PASSWORD
+          })
+        });
         setTimeout(loadDashboardData, 1500);
       } catch (e) {
         alert('שגיאה במחיקת הדיווח.');
@@ -821,14 +850,16 @@
       if (attendanceRecords.length === 0) {
         attContainer.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">אין דיווחי נוכחות להצגה.</div>';
       } else {
-        attContainer.innerHTML = groupRecords(attendanceRecords).map((g, idx) => buildGroupCardHtml(g, `att-${idx}`, true)).join('');
+        const attGroups = groupRecords(attendanceRecords);
+        attContainer.innerHTML = attGroups.map((g, idx) => buildGroupCardHtml(g, `att-${idx}`, true)).join('');
       }
 
       const adminContainer = document.getElementById('dashboard-admin-groups');
       if (adminActionRecords.length === 0) {
         adminContainer.innerHTML = '<div class="bg-white p-4 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">אין פעולות רכז להצגה.</div>';
       } else {
-        adminContainer.innerHTML = groupRecords(adminActionRecords).map((g, idx) => buildGroupCardHtml(g, `adm-${idx}`, true)).join('');
+        const adminGroups = groupRecords(adminActionRecords);
+        adminContainer.innerHTML = adminGroups.map((g, idx) => buildGroupCardHtml(g, `adm-${idx}`, true)).join('');
       }
     }
 
