@@ -103,7 +103,7 @@
           <label class="text-sm font-bold">שם מדריך:</label>
           <input type="text" id="mine-filter" oninput="renderMine()" placeholder="הזן את שמך..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
-        <div id="mine-list" class="space-y-3"></div>
+        <div id="mine-list" class="space-y-3.5"></div>
       </section>
 
       <!-- לוח רכז -->
@@ -144,14 +144,14 @@
           <input type="text" id="f-search" oninput="renderDash()" placeholder="חיפוש..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
 
-        <div class="space-y-3">
+        <div class="space-y-3.5">
           <h3 class="text-lg font-extrabold text-blue-950">דיווחי נוכחות</h3>
-          <div id="dash-att" class="space-y-3"></div>
+          <div id="dash-att" class="space-y-3.5"></div>
         </div>
 
-        <div class="space-y-3 pt-4 border-t border-slate-200">
+        <div class="space-y-3.5 pt-4 border-t border-slate-200">
           <h3 class="text-lg font-extrabold text-slate-700">פעולות רכז (רישום חניכים, מחיקה וכדומה)</h3>
-          <div id="dash-adm" class="space-y-3"></div>
+          <div id="dash-adm" class="space-y-3.5"></div>
         </div>
       </section>
     </main>
@@ -193,18 +193,19 @@
     }
 
     function statusBtnClass(st, active) {
-      const base = 'px-3.5 py-1.5 rounded-lg text-xs font-bold border transition ';
-      if (!active) return base + 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50';
-      if (st === 'נוכח') return base + 'bg-emerald-600 text-white border-emerald-600 shadow-sm';
-      if (st === 'איחור') return base + 'bg-amber-500 text-white border-amber-500 shadow-sm';
-      return base + 'bg-red-600 text-white border-red-600 shadow-sm';
+      const base = 'px-3.5 py-1.5 rounded-xl text-xs font-bold border-2 transition ';
+      if (!active) return base + 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+      if (st === 'נוכח') return base + 'bg-emerald-600 text-white border-emerald-700 ring-2 ring-emerald-200 shadow-sm';
+      if (st === 'איחור') return base + 'bg-amber-500 text-white border-amber-600 ring-2 ring-amber-200 shadow-sm';
+      return base + 'bg-red-600 text-white border-red-700 ring-2 ring-red-200 shadow-sm';
     }
 
     function statusBadgeClass(st) {
-      if (st === 'נוכח') return 'bg-emerald-100 text-emerald-800';
-      if (st === 'איחור') return 'bg-amber-100 text-amber-800';
-      if (st === 'רישום') return 'bg-blue-100 text-blue-800';
-      return 'bg-red-100 text-red-800';
+      const base = 'text-xs px-3 py-1 rounded-xl font-bold border-2 inline-flex items-center ';
+      if (st === 'נוכח') return base + 'bg-emerald-100 text-emerald-800 border-emerald-300 ring-1 ring-emerald-200';
+      if (st === 'איחור') return base + 'bg-amber-100 text-amber-800 border-amber-300 ring-1 ring-amber-200';
+      if (st === 'רישום') return base + 'bg-blue-100 text-blue-800 border-blue-300 ring-1 ring-blue-200';
+      return base + 'bg-red-100 text-red-800 border-red-300 ring-1 ring-red-200';
     }
 
     function setRoleTab(r) {
@@ -356,6 +357,13 @@
       return Object.values(m).reverse();
     }
 
+    function toggleDetails(id) {
+      const det = document.getElementById('det-' + id);
+      const btn = document.getElementById('det-btn-' + id);
+      const isHidden = det.classList.toggle('hidden');
+      btn.textContent = isHidden ? 'פירוט ▼' : 'פירוט ▲';
+    }
+
     function cardHtml(g, id, canDelete) {
       groupsMap[id] = g;
       const adm = isAdminAction(g.items[0] || {});
@@ -368,35 +376,35 @@
 
       return `
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div class="flex flex-wrap gap-2 items-center">
-                <span class="font-extrabold text-blue-950 text-base">שכבה ${g.grade}</span>
+                <span class="font-extrabold text-blue-950 text-lg">שכבה ${g.grade}</span>
                 <span class="text-xs px-2.5 py-0.5 rounded-full font-bold ${adm ? 'bg-slate-200 text-slate-800' : 'bg-blue-100 text-blue-900'}">${g.activityType}</span>
                 <span class="text-xs text-slate-500">${g.date} • ${g.time}</span>
               </div>
               ${adm ? '' : `
-                <div class="text-xs text-slate-600 mt-1">מדריך: <b>${g.guide}</b> • סה"כ ${tot} (${p} נוכח, ${l} איחור, ${a} חסר)</div>
-                <div class="flex flex-wrap gap-2 mt-2">
-                  <span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">נוכחות: ${pRate}%</span>
-                  <span class="text-xs bg-red-100 text-red-800 px-2.5 py-0.5 rounded-full font-bold">חיסור: ${aRate}%</span>
+                <div class="text-sm text-slate-600 mt-1">מדריך: <b>${g.guide}</b> • סה"כ ${tot} (${p} נוכח, ${l} איחור, ${a} חסר)</div>
+                <div class="flex flex-wrap gap-2 mt-2.5">
+                  <span class="${statusBadgeClass('נוכח')}">נוכחות: ${pRate}%</span>
+                  <span class="${statusBadgeClass('חסר')}">חיסור: ${aRate}%</span>
                 </div>
               `}
             </div>
             <div class="flex gap-2">
-              ${canDelete ? `<button type="button" onclick="delGroup('${id}')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition">מחק</button>` : ''}
-              <button type="button" onclick="document.getElementById('det-${id}').classList.toggle('hidden')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">פירוט</button>
+              ${canDelete ? `<button type="button" onclick="delGroup('${id}')" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-sm font-bold transition">מחק</button>` : ''}
+              <button type="button" id="det-btn-${id}" onclick="toggleDetails('${id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">פירוט ▼</button>
             </div>
           </div>
-          <div id="det-${id}" class="hidden border-t border-slate-200 p-3 bg-slate-50 space-y-1.5">
+          <div id="det-${id}" class="hidden border-t border-slate-200 p-3.5 bg-slate-50 space-y-2">
             ${g.items.map(r => `
-              <div class="bg-white p-2.5 rounded-xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-base">
                 <div class="flex flex-wrap items-center gap-2">
                   <b class="text-slate-900">${r.student}</b>
-                  <span class="text-xs px-2.5 py-0.5 rounded-full font-bold ${statusBadgeClass(r.status)}">${r.status}</span>
+                  <span class="${statusBadgeClass(r.status)}">${r.status}</span>
                   ${r.notes ? `<span class="text-xs text-slate-500">${r.notes}</span>` : ''}
                 </div>
-                <div class="flex gap-1">
+                <div class="flex gap-1.5">
                   <button type="button" onclick="openEdit(${r.rowIndex},'${(r.status||'').replace(/'/g,"\\'")}','${(r.notes||'').replace(/'/g,"\\'")}','${(r.student||'').replace(/'/g,"\\'")}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition">ערוך</button>
                   ${canDelete ? `<button type="button" onclick="delRow(${r.rowIndex})" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition">מחק</button>` : ''}
                 </div>
@@ -441,10 +449,10 @@
 
     function pickStatus(st) {
       editStatus = st;
-      const base = 'py-2 rounded-xl text-sm font-bold border transition ';
-      document.getElementById('st-present').className = base + (st === 'נוכח' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300');
-      document.getElementById('st-late').className = base + (st === 'איחור' ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white text-slate-600 border-slate-300');
-      document.getElementById('st-absent').className = base + (st === 'חסר' ? 'bg-red-600 text-white border-red-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300');
+      const base = 'py-2 rounded-xl text-sm font-bold border-2 transition ';
+      document.getElementById('st-present').className = base + (st === 'נוכח' ? 'bg-emerald-600 text-white border-emerald-700 ring-2 ring-emerald-200 shadow-sm' : 'bg-white text-slate-600 border-slate-200');
+      document.getElementById('st-late').className = base + (st === 'איחור' ? 'bg-amber-500 text-white border-amber-600 ring-2 ring-amber-200 shadow-sm' : 'bg-white text-slate-600 border-slate-200');
+      document.getElementById('st-absent').className = base + (st === 'חסר' ? 'bg-red-600 text-white border-red-700 ring-2 ring-red-200 shadow-sm' : 'bg-white text-slate-600 border-slate-200');
     }
 
     function closeModal() { document.getElementById('edit-modal').classList.add('hidden'); }
