@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>נוער מרחביה - דיווח נוכחות</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="logo.jpg">
+  <link rel="icon" type="image/jpeg" href="logo.jpg">
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
@@ -16,7 +19,7 @@
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-8 w-full max-w-md border border-slate-200">
       <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blue-900 text-white text-2xl font-bold mb-3">נ</div>
+        <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-36 h-auto mx-auto mb-3 rounded-xl">
         <h1 class="text-2xl font-extrabold text-blue-950">נוער מרחביה</h1>
         <p class="text-slate-500 text-sm mt-1">מערכת דיווח נוכחות חניכים</p>
       </div>
@@ -122,7 +125,7 @@
           <div id="submit-status" class="hidden mb-4 p-3 rounded-xl text-sm font-medium text-center"></div>
 
           <button type="button" id="submit-btn" onclick="submitAttendance()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3.5 rounded-xl transition shadow-md text-lg">
-            שלח דיווח לגיליון
+            שלח דיווח (נשמר אוטומטית בגיליון)
           </button>
         </div>
       </section>
@@ -131,7 +134,8 @@
       <section id="view-dashboard" class="hidden space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-2xl font-extrabold text-blue-950">לוח בקרה לרכז נוער</h2>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="sendWhatsAppReminder()" class="px-4 py-2 rounded-xl bg-green-600 text-white text-sm font-bold hover:bg-green-700">תזכורת בוואטסאפ</button>
             <button type="button" onclick="loadDashboardData()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-sm font-bold hover:bg-blue-800">רענן נתונים</button>
             <button type="button" onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700">ייצוא לאקסל (CSV)</button>
           </div>
@@ -222,6 +226,13 @@
       if (e.key === 'Enter') handleLogin();
     });
 
+    // התחברות אוטומטית אם המשתמש כבר מחובר במכשיר זה
+    const savedRole = localStorage.getItem('noar_role');
+    if (savedRole === 'guide' || savedRole === 'admin') {
+      currentRole = savedRole;
+      enterApp();
+    }
+
     function cleanDate(val) {
       if (!val) return '';
       const s = String(val);
@@ -278,6 +289,7 @@
     }
 
     function enterApp() {
+      localStorage.setItem('noar_role', currentRole);
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
       fetchRecordsSilently();
@@ -295,6 +307,7 @@
     }
 
     function logout() {
+      localStorage.removeItem('noar_role');
       currentRole = null;
       document.getElementById('app-screen').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
@@ -422,7 +435,7 @@
       }));
 
       btn.disabled = true;
-      btn.textContent = 'שולח לגיליון...';
+      btn.textContent = 'שולח ושומר בגיליון...';
 
       try {
         await fetch(SCRIPT_URL, {
@@ -431,7 +444,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ records })
         });
-        statusBox.textContent = 'הדיווח נשלח ונשמר בהצלחה ב-Google Sheets!';
+        statusBox.textContent = 'הדיווח נשלח ונשמר אוטומטית ב-Google Sheets!';
         statusBox.className = 'mb-4 p-3 rounded-xl text-sm font-medium text-center bg-emerald-100 text-emerald-800';
         statusBox.classList.remove('hidden');
         students = [];
@@ -445,7 +458,7 @@
         statusBox.classList.remove('hidden');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'שלח דיווח לגיליון';
+        btn.textContent = 'שלח דיווח (נשמר אוטומטית בגיליון)';
       }
     }
 
@@ -508,7 +521,13 @@
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'update', rowIndex: editingRowIndex, status: editingStatus, notes: newNotes })
+          body: JSON.stringify({
+            action: 'update',
+            rowIndex: editingRowIndex,
+            status: editingStatus,
+            notes: newNotes,
+            adminPassword: ADMIN_PASSWORD
+          })
         });
         setTimeout(loadDashboardData, 1000);
       } catch (e) {
@@ -523,9 +542,12 @@
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'delete', rowIndex })
+          body: JSON.stringify({
+            action: 'delete',
+            rowIndex,
+            adminPassword: ADMIN_PASSWORD
+          })
         });
-        alert('הדיווח נמחק מהגיליון! טוען נתונים מעודכנים...');
         setTimeout(loadDashboardData, 1000);
       } catch (e) {
         alert('שגיאה במחיקת הדיווח.');
@@ -621,6 +643,11 @@
           </div>
         `;
       }).join('');
+    }
+
+    function sendWhatsAppReminder() {
+      const msg = 'היי! תזכורת למלא נוכחות של הפעילות היום בקישור:\nhttps://itaiel9252-collab.github.io/noar-merchavia/';
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
     }
 
     function exportCSV() {
