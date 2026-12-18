@@ -160,7 +160,7 @@
   <!-- מודאל עריכה -->
   <div id="edit-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-xl border border-slate-200">
-      <div class="flex justify-between items-center">
+      <div class="flex items-center justify-between">
         <h3 class="font-extrabold text-lg text-blue-950">עריכה: <span id="edit-name"></span></h3>
         <button type="button" onclick="closeModal()" class="text-xl font-bold text-slate-400 hover:text-slate-600">&times;</button>
       </div>
@@ -192,11 +192,19 @@
       document.getElementById('mine-filter').value = savedGuide;
     }
 
-    function statusStyle(st) {
-      if (st === 'נוכח') return 'background-color:#dcfce7;color:#166534;border-color:#86efac;';
-      if (st === 'איחור') return 'background-color:#fef3c7;color:#92400e;border-color:#fcd34d;';
-      if (st === 'רישום') return 'background-color:#dbeafe;color:#1e40af;border-color:#93c5fd;';
-      return 'background-color:#fee2e2;color:#991b1b;border-color:#fca5a5;';
+    function statusBtnClass(st, active) {
+      const base = 'px-3.5 py-1.5 rounded-lg text-xs font-bold border transition ';
+      if (!active) return base + 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50';
+      if (st === 'נוכח') return base + 'bg-emerald-600 text-white border-emerald-600 shadow-sm';
+      if (st === 'איחור') return base + 'bg-amber-500 text-white border-amber-500 shadow-sm';
+      return base + 'bg-red-600 text-white border-red-600 shadow-sm';
+    }
+
+    function statusBadgeClass(st) {
+      if (st === 'נוכח') return 'bg-emerald-100 text-emerald-800';
+      if (st === 'איחור') return 'bg-amber-100 text-amber-800';
+      if (st === 'רישום') return 'bg-blue-100 text-blue-800';
+      return 'bg-red-100 text-red-800';
     }
 
     function setRoleTab(r) {
@@ -271,12 +279,9 @@
         <div class="p-3.5 rounded-xl border ${s.oneTime ? 'border-amber-300 bg-amber-50/80' : 'border-slate-200 bg-slate-50/80'} flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
           <div class="font-bold text-slate-900">${s.name} ${s.oneTime ? '<span class="text-[11px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-bold mr-1">חד-פעמי</span>' : ''} <button type="button" onclick="roster.splice(${i},1);renderRoster()" class="text-xs text-red-500 hover:underline mr-2">הסר</button></div>
           <div class="flex flex-wrap items-center gap-1.5">
-            ${['נוכח', 'איחור', 'חסר'].map(st => {
-              const active = s.status === st;
-              const cls = active ? 'text-white shadow-sm' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50';
-              const style = active ? statusStyle(st).replace('color:#166534;','color:#fff;').replace('color:#92400e;','color:#fff;').replace('color:#991b1b;','color:#fff;') : '';
-              return `<button type="button" onclick="roster[${i}].status='${st}';renderRoster()" style="${style}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition ${cls}">${st}</button>`;
-            }).join('')}
+            ${['נוכח', 'איחור', 'חסר'].map(st => `
+              <button type="button" onclick="roster[${i}].status='${st}';renderRoster()" class="${statusBtnClass(st, s.status === st)}">${st}</button>
+            `).join('')}
             <input type="text" value="${s.notes}" oninput="roster[${i}].notes=this.value" placeholder="הערה" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs w-32 bg-white">
           </div>
         </div>
@@ -373,8 +378,8 @@
               ${adm ? '' : `
                 <div class="text-xs text-slate-600 mt-1">מדריך: <b>${g.guide}</b> • סה"כ ${tot} (${p} נוכח, ${l} איחור, ${a} חסר)</div>
                 <div class="flex flex-wrap gap-2 mt-2">
-                  <span style="${statusStyle('נוכח')}" class="text-xs px-2.5 py-0.5 rounded-full font-bold border">נוכחות: ${pRate}%</span>
-                  <span style="${statusStyle('חסר')}" class="text-xs px-2.5 py-0.5 rounded-full font-bold border">חיסור: ${aRate}%</span>
+                  <span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">נוכחות: ${pRate}%</span>
+                  <span class="text-xs bg-red-100 text-red-800 px-2.5 py-0.5 rounded-full font-bold">חיסור: ${aRate}%</span>
                 </div>
               `}
             </div>
@@ -388,7 +393,7 @@
               <div class="bg-white p-2.5 rounded-xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div class="flex flex-wrap items-center gap-2">
                   <b class="text-slate-900">${r.student}</b>
-                  <span style="${statusStyle(r.status)}" class="text-xs px-2.5 py-0.5 rounded-full font-bold border">${r.status}</span>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full font-bold ${statusBadgeClass(r.status)}">${r.status}</span>
                   ${r.notes ? `<span class="text-xs text-slate-500">${r.notes}</span>` : ''}
                 </div>
                 <div class="flex gap-1">
@@ -436,13 +441,10 @@
 
     function pickStatus(st) {
       editStatus = st;
-      ['נוכח', 'איחור', 'חסר'].forEach(x => {
-        const id = x === 'נוכח' ? 'st-present' : (x === 'איחור' ? 'st-late' : 'st-absent');
-        const btn = document.getElementById(id);
-        const active = x === st;
-        btn.className = 'py-2 rounded-xl text-sm font-bold border transition ' + (active ? 'text-white shadow-sm' : 'bg-white text-slate-600 border-slate-300');
-        btn.setAttribute('style', active ? statusStyle(x).replace('color:#166534;','color:#fff;').replace('color:#92400e;','color:#fff;').replace('color:#991b1b;','color:#fff;') : '');
-      });
+      const base = 'py-2 rounded-xl text-sm font-bold border transition ';
+      document.getElementById('st-present').className = base + (st === 'נוכח' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300');
+      document.getElementById('st-late').className = base + (st === 'איחור' ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white text-slate-600 border-slate-300');
+      document.getElementById('st-absent').className = base + (st === 'חסר' ? 'bg-red-600 text-white border-red-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300');
     }
 
     function closeModal() { document.getElementById('edit-modal').classList.add('hidden'); }
