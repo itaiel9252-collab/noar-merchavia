@@ -63,7 +63,7 @@
       <section id="view-form" class="hidden">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
           <h2 class="text-xl font-bold text-blue-950 mb-4">טופס דיווח נוכחות</h2>
-          
+
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
             <div>
               <label class="block text-sm font-medium text-slate-700 mb-1">סוג פעילות</label>
@@ -213,9 +213,9 @@
           </div>
         </div>
 
-        <!-- פעולות רכז (רישום חניך וכדומה) -->
+        <!-- פעולות רכז (רישום חניך, מחיקה וכדומה) -->
         <div class="space-y-3 pt-4 border-t border-slate-200">
-          <h3 class="text-lg font-extrabold text-slate-700">פעולות רכז (רישום חניכים וכדומה)</h3>
+          <h3 class="text-lg font-extrabold text-slate-700">פעולות רכז (רישום חניכים, מחיקה וכדומה)</h3>
           <div id="dashboard-admin-groups" class="space-y-3">
             <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">אין פעולות רכז להצגה.</div>
           </div>
@@ -301,7 +301,12 @@
     }
 
     function isAdminActionRecord(r) {
-      return r.activityType === 'רישום חניך' || r.status === 'רישום';
+      return (
+        r.activityType === 'רישום חניך' ||
+        r.activityType === 'פעולת רכז' ||
+        r.status === 'רישום' ||
+        r.status === 'מחיקה'
+      );
     }
 
     function toggleOtherActivity() {
@@ -647,7 +652,7 @@
 
     function buildGroupCardHtml(g, domId, isAdminView) {
       currentGroupsMapByKey[domId] = g;
-      const isAdminLog = g.activityType === 'רישום חניך';
+      const isAdminLog = isAdminActionRecord(g.items[0] || { activityType: g.activityType });
       const total = g.items.length;
       const pCount = g.items.filter(x => x.status === 'נוכח').length;
       const lCount = g.items.filter(x => x.status === 'איחור').length;
