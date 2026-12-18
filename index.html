@@ -22,13 +22,13 @@
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-8 w-full max-w-md border border-slate-200/80">
       <div class="text-center mb-6">
-        <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-32 mx-auto mb-3 rounded-xl shadow-sm">
+        <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-40 mx-auto mb-3 rounded-xl shadow-sm bg-white p-1">
         <h1 class="text-2xl font-extrabold text-blue-950">נוער מרחביה</h1>
         <p class="text-slate-500 text-sm mt-1">מערכת דיווח נוכחות</p>
       </div>
       <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-4">
         <button type="button" id="tab-guide" onclick="setRoleTab('guide')" class="py-2 rounded-lg text-sm font-bold bg-white text-blue-900 shadow">מדריך</button>
-        <button type="button" id="tab-admin" onclick="setRoleTab('admin')" class="py-2 rounded-lg text-sm font-bold text-slate-500">רכז נוער</button>
+        <button type="button" id="tab-admin" onclick="setRoleTab('admin')" class="py-2 rounded-lg text-sm font-bold text-slate-500">צוות בוגר</button>
       </div>
       <input type="password" id="pass-input" placeholder="סיסמה..." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center mb-3 focus:ring-2 focus:ring-blue-600 focus:outline-none">
       <p id="pass-err" class="text-red-600 text-sm text-center hidden mb-3 font-medium">סיסמה שגויה</p>
@@ -39,12 +39,15 @@
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
     <header class="bg-blue-900 text-white sticky top-0 z-20 shadow-md">
       <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div class="font-extrabold text-lg leading-tight">נוער מרחביה</div>
-          <div id="role-label" class="text-xs text-blue-200"></div>
+        <div class="flex items-center gap-3">
+          <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-11 h-11 object-contain rounded-lg bg-white p-1 shrink-0">
+          <div>
+            <div class="font-extrabold text-lg leading-tight">נוער מרחביה</div>
+            <div id="role-label" class="text-xs text-blue-200"></div>
+          </div>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">לוח רכז</button>
+          <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">לוח בקרה</button>
           <button type="button" id="btn-grades" onclick="showTab('grades')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">שכבות</button>
           <button type="button" id="btn-kids" onclick="showTab('kids')" class="hidden relative px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">
             חניכים
@@ -59,9 +62,12 @@
 
     <main class="flex-1 max-w-5xl w-full mx-auto p-4 space-y-5">
       <section id="tab-view-form" class="hidden bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-xl font-extrabold text-blue-950">טופס דיווח נוכחות</h2>
-          <button type="button" onclick="clearDraft()" class="text-xs text-slate-500 hover:text-red-600 underline">נקה טיוטה</button>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="resetSavedGuideName()" class="text-xs text-blue-700 hover:underline">שנה/אפס שם שמור</button>
+            <button type="button" onclick="clearDraft()" class="text-xs text-slate-500 hover:text-red-600 underline">נקה טיוטה</button>
+          </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <select id="activity-type" onchange="toggleOther();saveDraft()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
@@ -78,7 +84,7 @@
             <option value="ז'">ז'</option><option value="ח'">ח'</option><option value="ט'">ט'</option>
             <option value="י'">י'</option><option value='י"א'>י"א</option><option value='י"ב'>י"ב</option>
           </select>
-          <input type="text" id="guide-name" oninput="saveDraft()" placeholder="שם המדריך" class="px-3 py-2.5 rounded-xl border border-slate-300">
+          <input type="text" id="guide-name" oninput="onGuideNameInput()" placeholder="שם המדריך" class="px-3 py-2.5 rounded-xl border border-slate-300">
           <input type="date" id="activity-date" onchange="saveDraft()" class="px-3 py-2.5 rounded-xl border border-slate-300">
         </div>
         <input type="text" id="other-activity" oninput="saveDraft()" placeholder="פרט סוג פעילות..." class="hidden w-full px-3 py-2.5 rounded-xl border border-blue-300 bg-blue-50">
@@ -93,7 +99,7 @@
             <button type="button" onclick="addStudent(false)" class="bg-emerald-600 text-white font-bold px-3.5 rounded-xl text-sm">+ קבוע</button>
           </div>
           <div class="flex gap-2">
-            <input type="text" id="add-once" placeholder="חניך חדש (לאישור רכז)..." class="flex-1 px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-sm">
+            <input type="text" id="add-once" placeholder="חניך חדש (לאישור רכזת)..." class="flex-1 px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-sm">
             <button type="button" onclick="addStudent(true)" class="bg-amber-500 text-white font-bold px-3.5 rounded-xl text-sm">+ חדש</button>
           </div>
         </div>
@@ -147,7 +153,7 @@
 
       <section id="tab-view-dash" class="hidden space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-2xl font-extrabold text-blue-950">לוח בקרה לרכז</h2>
+          <h2 class="text-2xl font-extrabold text-blue-950">לוח בקרה · צוות בוגר</h2>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="loadAll(true)" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-sm font-bold">רענן</button>
             <button type="button" onclick="exportPdfSummary()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">PDF מסכם</button>
@@ -214,9 +220,9 @@
 
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwNCozGwgo3Wqztgc3lSLrz5m75SfQHh3rOnD7ep9s3Y1lqhUVLQMZKbUjT3oxgaaxJVQ/exec';
-    const GUIDE_PASS = '1234', ADMIN_PASS = 'admin2026';
-    const DRAFT_KEY = 'noar_draft_v1', ROSTER_KEY = 'noar_roster_v1', SEEN_ALERTS_KEY = 'noar_seen_kids_alerts_v1';
-    let roleTab = 'guide', role = null, roster = [], records = [], groupsMap = {};
+    const GUIDE_PASS = '1234';
+    const DRAFT_KEY = 'noar_draft_v1', ROSTER_KEY = 'noar_roster_v1', SEEN_ALERTS_KEY = 'noar_seen_kids_alerts_v1', GUIDE_NAME_KEY = 'noar_guide';
+    let roleTab = 'guide', role = null, currentAdminName = '', currentAdminPass = '', roster = [], records = [], groupsMap = {};
     let editRow = null, editStatus = 'נוכח', isSubmitting = false, alertsOnly = false;
 
     const todayISO = () => new Date().toISOString().split('T')[0];
@@ -224,8 +230,12 @@
     document.getElementById('activity-date').max = todayISO();
     document.getElementById('activity-date').value = todayISO();
     document.getElementById('f-month').value = todayISO().slice(0, 7);
-    const savedGuide = localStorage.getItem('noar_guide') || '';
-    if (savedGuide) { document.getElementById('guide-name').value = savedGuide; document.getElementById('mine-filter').value = savedGuide; }
+
+    const savedGuide = localStorage.getItem(GUIDE_NAME_KEY) || '';
+    if (savedGuide) {
+      document.getElementById('guide-name').value = savedGuide;
+      document.getElementById('mine-filter').value = savedGuide;
+    }
 
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const isAdminAction = r => r.activityType === 'רישום חניך' || r.status === 'רישום' || r.status === 'מחיקה';
@@ -234,6 +244,17 @@
     const isKidNotify = r => String(r.notes || '').includes('[יידוע רכזת]') && !String(r.notes || '').includes('[טופל]');
     const statusBadge = st => st === 'נוכח' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : st === 'איחור' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-red-100 text-red-800 border-red-200';
     const weekKey = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().split('T')[0]; };
+
+    function onGuideNameInput() {
+      const val = document.getElementById('guide-name').value;
+      if (val.trim()) localStorage.setItem(GUIDE_NAME_KEY, val.trim());
+      saveDraft();
+    }
+    function resetSavedGuideName() {
+      localStorage.removeItem(GUIDE_NAME_KEY);
+      document.getElementById('guide-name').value = role === 'admin' ? currentAdminName : '';
+      saveDraft();
+    }
 
     function getCustomRoster() { try { return JSON.parse(localStorage.getItem(ROSTER_KEY) || '{}'); } catch { return {}; } }
     function setCustomRoster(obj) { localStorage.setItem(ROSTER_KEY, JSON.stringify(obj)); }
@@ -278,7 +299,8 @@
         document.getElementById('activity-type').value = d.activityType || 'השומר הצעיר';
         toggleOther();
         document.getElementById('grade-select').value = d.grade || '';
-        if (d.guide) document.getElementById('guide-name').value = d.guide;
+        const deviceGuide = localStorage.getItem(GUIDE_NAME_KEY) || '';
+        document.getElementById('guide-name').value = role === 'admin' ? (currentAdminName || d.guide || '') : (deviceGuide || d.guide || '');
         if (d.date) document.getElementById('activity-date').value = d.date;
         document.getElementById('other-activity').value = d.other || '';
         if (Array.isArray(d.roster) && d.roster.length) { roster = d.roster; renderRoster(); return true; }
@@ -310,24 +332,49 @@
       document.getElementById('tab-guide').className = r === 'guide' ? 'py-2 rounded-lg text-sm font-bold bg-white text-blue-900 shadow' : 'py-2 rounded-lg text-sm font-bold text-slate-500';
       document.getElementById('tab-admin').className = r === 'admin' ? 'py-2 rounded-lg text-sm font-bold bg-white text-blue-900 shadow' : 'py-2 rounded-lg text-sm font-bold text-slate-500';
     }
-    function login() {
+
+    async function login() {
       const p = document.getElementById('pass-input').value.trim();
-      if (roleTab === 'guide' && p === GUIDE_PASS) role = 'guide';
-      else if (roleTab === 'admin' && p === ADMIN_PASS) role = 'admin';
-      else return document.getElementById('pass-err').classList.remove('hidden');
+      const errEl = document.getElementById('pass-err');
+      errEl.classList.add('hidden');
+
+      if (roleTab === 'guide') {
+        if (p !== GUIDE_PASS) return errEl.classList.remove('hidden');
+        role = 'guide'; currentAdminName = ''; currentAdminPass = '';
+      } else {
+        try {
+          const res = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'loginAdmin', adminPassword: p })
+          });
+          const data = await res.json();
+          if (!data.ok || !data.name) return errEl.classList.remove('hidden');
+          role = 'admin'; currentAdminName = data.name; currentAdminPass = p;
+        } catch {
+          return errEl.classList.remove('hidden');
+        }
+      }
+
       document.getElementById('pass-input').value = '';
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
-      document.getElementById('role-label').textContent = role === 'admin' ? 'רכז נוער' : 'מדריך';
+      document.getElementById('role-label').textContent = role === 'admin' ? `${currentAdminName} · צוות בוגר` : 'מדריך';
       document.getElementById('btn-dash').classList.toggle('hidden', role !== 'admin');
       document.getElementById('btn-grades').classList.toggle('hidden', role !== 'admin');
       document.getElementById('btn-kids').classList.toggle('hidden', role !== 'admin');
       document.getElementById('btn-form').classList.remove('hidden');
       document.getElementById('btn-mine').classList.toggle('hidden', role !== 'guide');
+      if (role === 'admin') {
+        document.getElementById('guide-name').value = currentAdminName;
+      } else if (localStorage.getItem(GUIDE_NAME_KEY)) {
+        document.getElementById('guide-name').value = localStorage.getItem(GUIDE_NAME_KEY);
+      }
       showTab(role === 'admin' ? 'dash' : 'form');
       loadAll(true).then(() => { restoreDraft(); });
     }
-    function logout() { role = null; document.getElementById('app-screen').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); }
+
+    function logout() { role = null; currentAdminName = ''; currentAdminPass = ''; document.getElementById('app-screen').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); }
     function showTab(t) {
       ['form','mine','grades','kids','dash'].forEach(x => document.getElementById('tab-view-' + x).classList.toggle('hidden', x !== t));
       if (t === 'kids') {
@@ -415,7 +462,7 @@
     async function sendReport() {
       if (isSubmitting) return;
       const grade = document.getElementById('grade-select').value;
-      const guide = document.getElementById('guide-name').value.trim() || (role === 'admin' ? 'רכז נוער' : 'לא צוין');
+      const guide = document.getElementById('guide-name').value.trim() || (role === 'admin' ? currentAdminName : 'לא צוין');
       const rawDate = document.getElementById('activity-date').value || todayISO();
       const date = rawDate.split('-').reverse().join('/');
       const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
@@ -429,8 +476,10 @@
 
       const btn = document.getElementById('send-btn'); isSubmitting = true; btn.disabled = true; btn.textContent = 'שולח...';
       try {
-        localStorage.setItem('noar_guide', guide);
-        document.getElementById('mine-filter').value = guide;
+        if (role !== 'admin') {
+          localStorage.setItem(GUIDE_NAME_KEY, guide);
+          document.getElementById('mine-filter').value = guide;
+        }
         const recs = roster.map(s => ({
           date, time, grade, guide, student: s.name, status: s.status, activityType,
           notes: `${s.isNew ? '[ממתין לאישור] ' : ''}${s.notifyAdmin ? '[יידוע רכזת] ' : ''}${s.notes}`.trim()
@@ -438,7 +487,7 @@
         records = [...records, ...recs];
         clearDraft();
         if (role === 'admin') { renderDash(); renderGradesTab(); renderKidsTab(); } else renderMine();
-        await postToSheet({ records: recs });
+        await postToSheet({ records: recs, actorName: currentAdminName || guide });
         const msg = document.getElementById('form-msg');
         msg.textContent = 'הדיווח נשלח!'; msg.className = 'text-center text-sm font-bold p-3 rounded-xl bg-emerald-100 text-emerald-800'; msg.classList.remove('hidden');
         setTimeout(() => loadAll(true), 600);
@@ -466,7 +515,7 @@
       const present = g.items.filter(x => x.status === 'נוכח').map(x => x.student);
       const late = g.items.filter(x => x.status === 'איחור').map(x => x.student);
       const pRate = g.items.length ? Math.round(present.length / g.items.length * 100) : 0;
-      const lines = [`נוער מרחביה · שכבה ${g.grade}`, `${g.activityType} · ${g.date} (${g.guide})`, `נוכחים (${present.length}/${g.items.length} · ${pRate}%): ${present.join(', ') || '—'}`];
+      const lines = [`קן מרחביה · שכבה ${g.grade}`, `${g.activityType} · ${g.date} (${g.guide})`, `נוכחים (${present.length}/${g.items.length} · ${pRate}%): ${present.join(', ') || '—'}`];
       if (late.length) lines.push(`איחרו: ${late.join(', ')}`);
       const text = lines.join('\n');
       const win = window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
@@ -492,7 +541,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-extrabold text-blue-950">שכבה ${esc(g.grade)}</span>
                 <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold">${esc(g.activityType)}</span>
-                ${!isGuideMine && hasNotify ? '<span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">ליידוע רכזת</span>' : ''}
+                ${!isGuideMine && hasNotify ? '<span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">ליידוע צוות בוגר</span>' : ''}
                 <span class="text-xs text-slate-500">${esc(g.date)} • ${esc(g.time)}</span>
               </div>
               <div class="text-xs text-slate-600 mt-1">מדריך: <b>${esc(g.guide)}</b>${!isGuideMine ? ` • סה"כ ${tot} (${p} נוכח, ${l} איחור, ${a} חסר)` : ''}</div>
@@ -510,7 +559,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                   <b>${esc(r.student)}</b>
                   <span class="text-xs px-2 py-0.5 rounded-full border font-bold ${statusBadge(r.status)}">${esc(r.status)}</span>
-                  ${!isGuideMine && isKidNotify(r) ? '<span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-bold">ליידוע רכזת</span>' : ''}
+                  ${!isGuideMine && isKidNotify(r) ? '<span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-bold">ליידוע צוות בוגר</span>' : ''}
                   <span class="text-xs text-slate-500">${esc(r.notes)}</span>
                 </div>
                 <div class="flex gap-1.5">
@@ -613,7 +662,7 @@
 
       const follow = records.filter(isFollowUp), pend = records.filter(isPendingNew), notifyKids = records.filter(isKidNotify);
       document.getElementById('alerts-box').innerHTML = [
-        ...notifyKids.map(r => `<div class="p-3 rounded-xl bg-red-50 border border-red-300 flex items-center justify-between text-sm"><div><b>ליידוע רכזת (${esc(r.grade)} · ${esc(r.date)}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" onclick="markHandled(${r.rowIndex},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`),
+        ...notifyKids.map(r => `<div class="p-3 rounded-xl bg-red-50 border border-red-300 flex items-center justify-between text-sm"><div><b>ליידוע צוות בוגר (${esc(r.grade)} · ${esc(r.date)}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" onclick="markHandled(${r.rowIndex},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`),
         ...follow.map(r => `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between text-sm"><div><b>מעקב (${esc(r.grade)} · ${esc(r.date)}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" onclick="markHandled(${r.rowIndex},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`),
         ...pend.map(r => `<div class="p-3 rounded-xl bg-blue-50 border border-blue-300 flex items-center justify-between text-sm"><div><b>חניך חדש לאישור:</b> ${esc(r.student)} (${esc(r.grade)})</div><button type="button" onclick="approveNew(${r.rowIndex},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-blue-900 text-white text-xs font-bold">אשר</button></div>`)
       ].join('');
@@ -662,7 +711,7 @@
       const cutoff30 = new Date(Date.now() - 30*86400000).toISOString().split('T')[0];
 
       document.getElementById('kids-alerts').innerHTML = [
-        notifyList.length ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-sm text-amber-950"><b>הודעות ליידוע רכזת:</b> ${notifyList.map(r => `${esc(r.student)} (${esc(r.grade)} · ${esc(r.date)})`).join(', ')}</div>` : '',
+        notifyList.length ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-sm text-amber-950"><b>הודעות ליידוע צוות בוגר:</b> ${notifyList.map(r => `${esc(r.student)} (${esc(r.grade)} · ${esc(r.date)})`).join(', ')}</div>` : '',
         missing3w.length ? `<div class="p-3 rounded-xl bg-red-50 border border-red-300 text-sm text-red-900"><b>לא הגיעו 3 שבועות:</b> ${missing3w.map(x => `${esc(x.name)} (${esc(x.grade)})`).join(', ')}</div>` : ''
       ].join('');
 
@@ -691,7 +740,7 @@
               <div>
                 <b>${esc(x.name)}</b>
                 ${x.atRisk ? `<span class="text-xs bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full font-bold mr-1">מדד התמדה: ${x.pct30}% (30 יום)</span>` : ''}
-                ${x.hasNotify ? '<span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-bold mr-1">ליידוע רכזת</span>' : ''}
+                ${x.hasNotify ? '<span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-bold mr-1">ליידוע צוות בוגר</span>' : ''}
                 <span class="text-xs text-slate-500">שכבת ${esc(x.g)} · אחרון: ${esc(x.last || '—')}</span>
               </div>
               <div class="flex items-center gap-2.5">
@@ -743,18 +792,19 @@
       if (target) { target.status = editStatus; target.notes = notes.trim(); }
       closeModal();
       if (role === 'admin') { renderDash(); renderGradesTab(); renderKidsTab(); } else renderMine();
-      const payload = { action: 'update', rowIndex: editRow, status: editStatus, notes: notes.trim() };
-      if (role === 'admin') payload.adminPassword = ADMIN_PASS; else payload.guidePassword = GUIDE_PASS;
+      const payload = { action: 'update', rowIndex: editRow, status: editStatus, notes: notes.trim(), actorName: currentAdminName || 'מדריך' };
+      if (role === 'admin') payload.adminPassword = currentAdminPass; else payload.guidePassword = GUIDE_PASS;
       await postToSheet(payload);
       isSubmitting = false;
       setTimeout(() => loadAll(true), 600);
     }
     async function markHandled(rowIndex, notes) {
-      const clean = notes.replace('[מעקב]', '[טופל]').replace('[יידוע רכזת]', '[טופל]');
+      const suffix = currentAdminName ? ` (${currentAdminName})` : '';
+      const clean = notes.replace('[מעקב]', '[טופל]').replace('[יידוע רכזת]', '[טופל]') + suffix;
       const target = records.find(r => Number(r.rowIndex) === Number(rowIndex));
       if (target) target.notes = clean;
       renderDash(); renderGradesTab(); renderKidsTab();
-      await postToSheet({ action: 'update', rowIndex, notes: clean, adminPassword: ADMIN_PASS });
+      await postToSheet({ action: 'update', rowIndex, notes: clean, adminPassword: currentAdminPass, actorName: currentAdminName });
       setTimeout(() => loadAll(true), 600);
     }
     async function approveNew(rowIndex, notes) {
@@ -762,7 +812,7 @@
       const target = records.find(r => Number(r.rowIndex) === Number(rowIndex));
       if (target) target.notes = updated;
       renderDash(); renderGradesTab(); renderKidsTab();
-      await postToSheet({ action: 'update', rowIndex, notes: updated, adminPassword: ADMIN_PASS });
+      await postToSheet({ action: 'update', rowIndex, notes: updated, adminPassword: currentAdminPass, actorName: currentAdminName });
       setTimeout(() => loadAll(true), 600);
     }
     async function delGroup(id) {
@@ -770,7 +820,7 @@
       const rowsSet = new Set(g.items.map(x => Number(x.rowIndex)));
       records = records.filter(r => !rowsSet.has(Number(r.rowIndex)));
       renderDash(); renderGradesTab(); renderKidsTab();
-      await postToSheet({ action: 'deleteGroup', rowIndexes: [...rowsSet], adminPassword: ADMIN_PASS });
+      await postToSheet({ action: 'deleteGroup', rowIndexes: [...rowsSet], adminPassword: currentAdminPass, actorName: currentAdminName });
       setTimeout(() => loadAll(true), 600);
     }
 
@@ -778,7 +828,7 @@
       const g = groupsMap[id]; if (!g) return;
       const el = document.createElement('div');
       el.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;padding:32px;background:#fff;direction:rtl;font-family:Heebo,sans-serif';
-      el.innerHTML = `<h2 style="font-size:24px;margin:0 0 8px">נוער מרחביה · שכבה ${esc(g.grade)}</h2><div>${esc(g.activityType)} · ${esc(g.date)} · מדריך: ${esc(g.guide)}</div><hr style="margin:12px 0">` + g.items.map(r => `<div>${esc(r.student)} — <b>${esc(r.status)}</b> ${esc(r.notes)}</div>`).join('');
+      el.innerHTML = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><img src="logo.jpg" style="height:48px;object-fit:contain"><h2 style="font-size:24px;margin:0">קן מרחביה · שכבה ${esc(g.grade)}</h2></div><div>${esc(g.activityType)} · ${esc(g.date)} · מדריך: ${esc(g.guide)}</div><hr style="margin:12px 0">` + g.items.map(r => `<div>${esc(r.student)} — <b>${esc(r.status)}</b> ${esc(r.notes)}</div>`).join('');
       document.body.appendChild(el);
       const canvas = await html2canvas(el, { scale: 2 }); el.remove();
       const { jsPDF } = window.jspdf; const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
@@ -792,7 +842,7 @@
       const el = document.createElement('div');
       el.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;padding:32px;background:#fff;direction:rtl;font-family:Heebo,sans-serif';
       const att = records.filter(r => !isAdminAction(r));
-      el.innerHTML = `<h2 style="font-size:24px">דוח מסכם · נוער מרחביה</h2><div>סה"כ שורות דיווח: ${att.length}</div><div>נוכחים: ${att.filter(r=>r.status==='נוכח').length}</div>`;
+      el.innerHTML = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><img src="logo.jpg" style="height:48px;object-fit:contain"><h2 style="font-size:24px;margin:0">דוח מסכם · קן מרחביה</h2></div><div>סה"כ שורות דיווח: ${att.length}</div><div>נוכחים: ${att.filter(r=>r.status==='נוכח').length}</div>`;
       document.body.appendChild(el);
       const canvas = await html2canvas(el, { scale: 2 }); el.remove();
       const { jsPDF } = window.jspdf; const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
