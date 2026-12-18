@@ -12,7 +12,7 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
-  <!-- מסך כניסה / נעילה -->
+  <!-- מסך כניסה -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-8 w-full max-w-md border border-slate-200">
       <div class="text-center mb-6">
@@ -37,7 +37,7 @@
     </div>
   </div>
 
-  <!-- מסך ראשי לאחר התחברות -->
+  <!-- מסך ראשי -->
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
     <header class="bg-blue-900 text-white shadow-md sticky top-0 z-20">
       <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
@@ -55,15 +55,27 @@
 
     <main class="flex-1 max-w-5xl w-full mx-auto p-4 pb-12">
 
-      <!-- אזור טופס מדריך -->
+      <!-- טופס מדריך -->
       <section id="view-form" class="hidden">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
           <h2 class="text-xl font-bold text-blue-950 mb-4">טופס דיווח נוכחות</h2>
           
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">סוג פעילות</label>
+              <select id="activity-type" onchange="toggleOtherActivity()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+                <option value="השומר הצעיר">השומר הצעיר</option>
+                <option value="פעילות החינוך הבלתי פורמלי">פעילות החינוך הבלתי פורמלי</option>
+                <option value="קבלת שבת">קבלת שבת</option>
+                <option value='פורום מד"צים'>פורום מד"צים</option>
+                <option value="טיול">טיול</option>
+                <option value="אחר">אחר (פרט למטה)</option>
+              </select>
+            </div>
             <div>
               <label class="block text-sm font-medium text-slate-700 mb-1">שכבה</label>
-              <select id="grade-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+              <select id="grade-select" onchange="loadKnownStudentsForGrade()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+                <option value="">בחר שכבה...</option>
                 <option value="ד'">ד'</option>
                 <option value="ה'">ה'</option>
                 <option value="ו'">ו'</option>
@@ -85,13 +97,26 @@
             </div>
           </div>
 
-          <div class="flex gap-2 mb-5">
-            <input type="text" id="new-student-name" placeholder="הוסף שם חניך/ה..." class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300">
-            <button type="button" onclick="addStudent()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl whitespace-nowrap">+ הוסף חניך</button>
+          <div id="other-activity-wrap" class="hidden mb-4">
+            <label class="block text-sm font-medium text-slate-700 mb-1">פירוט סוג הפעילות</label>
+            <input type="text" id="other-activity-input" placeholder="הזן את שם/סוג הפעילות..." class="w-full px-3 py-2.5 rounded-xl border border-blue-400 bg-blue-50">
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+            <div class="flex gap-2">
+              <input type="text" id="new-student-name" placeholder="הוסף חניך קבוע לשכבה..." class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+              <button type="button" onclick="addStudent(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2.5 rounded-xl whitespace-nowrap text-sm">+ קבוע</button>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="one-time-student-name" placeholder="חניך חד-פעמי (אורח)..." class="flex-1 px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-sm">
+              <button type="button" onclick="addStudent(true)" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-2.5 rounded-xl whitespace-nowrap text-sm">+ חד-פעמי</button>
+            </div>
+          </div>
+
+          <div id="roster-info" class="hidden mb-3 text-xs text-blue-800 bg-blue-50 p-2 rounded-lg text-center"></div>
+
           <div id="students-list" class="space-y-3 mb-6">
-            <p class="text-slate-400 text-sm text-center py-4">עדיין לא נוספו חניכים לרשימה. הוסף חניך למעלה כדי להתחיל.</p>
+            <p class="text-slate-400 text-sm text-center py-4">בחר שכבה כדי לטעון חניכים מוכרים, או הוסף חניך למעלה.</p>
           </div>
 
           <div id="submit-status" class="hidden mb-4 p-3 rounded-xl text-sm font-medium text-center"></div>
@@ -102,7 +127,7 @@
         </div>
       </section>
 
-      <!-- אזור לוח בקרה לרכז נוער -->
+      <!-- לוח בקרה לרכז נוער -->
       <section id="view-dashboard" class="hidden space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-2xl font-extrabold text-blue-950">לוח בקרה לרכז נוער</h2>
@@ -114,7 +139,7 @@
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <p class="text-xs text-slate-500">סה"כ דיווחים</p>
+            <p class="text-xs text-slate-500">סה"כ דיווחי חניכים</p>
             <p id="kpi-total" class="text-2xl font-extrabold text-blue-950 mt-1">0</p>
           </div>
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
@@ -144,26 +169,11 @@
             <option value='י"א'>י"א</option>
             <option value='י"ב'>י"ב</option>
           </select>
-          <input type="text" id="filter-search" oninput="renderDashboard()" placeholder="חפש לפי שם חניך או מדריך..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
+          <input type="text" id="filter-search" oninput="renderDashboard()" placeholder="חפש לפי מדריך, סוג פעילות או שם חניך..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-          <table class="w-full text-sm text-right">
-            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
-              <tr>
-                <th class="p-3">תאריך</th>
-                <th class="p-3">שעה</th>
-                <th class="p-3">שכבה</th>
-                <th class="p-3">מדריך</th>
-                <th class="p-3">חניך</th>
-                <th class="p-3">סטטוס</th>
-                <th class="p-3">הערות</th>
-              </tr>
-            </thead>
-            <tbody id="dashboard-table-body" class="divide-y divide-slate-100">
-              <tr><td colspan="7" class="p-6 text-center text-slate-400">טוען נתונים מהגיליון...</td></tr>
-            </tbody>
-          </table>
+        <div id="dashboard-groups" class="space-y-3">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">טוען נתונים מהגיליון...</div>
         </div>
       </section>
 
@@ -179,11 +189,39 @@
     let currentRole = null;
     let students = [];
     let allRecords = [];
+    let dataLoaded = false;
 
     document.getElementById('activity-date').valueAsDate = new Date();
     document.getElementById('password-input').addEventListener('keydown', e => {
       if (e.key === 'Enter') handleLogin();
     });
+
+    function cleanDate(val) {
+      if (!val) return '';
+      const s = String(val);
+      if (s.includes('T') && s.endsWith('Z')) {
+        const d = new Date(s);
+        if (!isNaN(d)) return d.toLocaleDateString('he-IL');
+      }
+      return s;
+    }
+
+    function cleanTime(val) {
+      if (!val) return '';
+      const s = String(val);
+      if (s.includes('T') && s.endsWith('Z')) {
+        const d = new Date(s);
+        if (!isNaN(d)) return d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+      }
+      return s;
+    }
+
+    function toggleOtherActivity() {
+      const val = document.getElementById('activity-type').value;
+      const wrap = document.getElementById('other-activity-wrap');
+      if (val === 'אחר') wrap.classList.remove('hidden');
+      else wrap.classList.add('hidden');
+    }
 
     function selectLoginRole(role) {
       selectedLoginRole = role;
@@ -205,14 +243,9 @@
     function handleLogin() {
       const pw = document.getElementById('password-input').value.trim();
       const err = document.getElementById('login-error');
-      if (selectedLoginRole === 'guide' && pw === GUIDE_PASSWORD) {
-        currentRole = 'guide';
-      } else if (selectedLoginRole === 'admin' && pw === ADMIN_PASSWORD) {
-        currentRole = 'admin';
-      } else {
-        err.classList.remove('hidden');
-        return;
-      }
+      if (selectedLoginRole === 'guide' && pw === GUIDE_PASSWORD) currentRole = 'guide';
+      else if (selectedLoginRole === 'admin' && pw === ADMIN_PASSWORD) currentRole = 'admin';
+      else { err.classList.remove('hidden'); return; }
       err.classList.add('hidden');
       document.getElementById('password-input').value = '';
       enterApp();
@@ -221,6 +254,7 @@
     function enterApp() {
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
+      fetchRecordsSilently();
       if (currentRole === 'guide') {
         document.getElementById('role-badge').textContent = 'מחובר כמדריך';
         document.getElementById('nav-dashboard-btn').classList.add('hidden');
@@ -243,48 +277,80 @@
     function switchView(view) {
       document.getElementById('view-form').classList.add('hidden');
       document.getElementById('view-dashboard').classList.add('hidden');
-      if (view === 'form') {
-        document.getElementById('view-form').classList.remove('hidden');
-      } else if (view === 'dashboard' && currentRole === 'admin') {
+      if (view === 'form') document.getElementById('view-form').classList.remove('hidden');
+      else if (view === 'dashboard' && currentRole === 'admin') {
         document.getElementById('view-dashboard').classList.remove('hidden');
         loadDashboardData();
       }
     }
 
-    function addStudent() {
-      const input = document.getElementById('new-student-name');
+    async function fetchRecordsSilently() {
+      try {
+        const res = await fetch(SCRIPT_URL);
+        allRecords = await res.json();
+        dataLoaded = true;
+      } catch (e) {}
+    }
+
+    async function loadKnownStudentsForGrade() {
+      const grade = document.getElementById('grade-select').value;
+      const info = document.getElementById('roster-info');
+      if (!grade) {
+        students = [];
+        info.classList.add('hidden');
+        renderStudents();
+        return;
+      }
+
+      if (!dataLoaded) {
+        info.textContent = 'טוען חניכים מוכרים מהגיליון...';
+        info.classList.remove('hidden');
+        await fetchRecordsSilently();
+      }
+
+      const knownNames = [...new Set(
+        allRecords
+          .filter(r => r.grade === grade && r.student && !String(r.notes || '').includes('[חד-פעמי]'))
+          .map(r => String(r.student).trim())
+      )].sort();
+
+      students = knownNames.map(name => ({ name, status: 'נוכח', notes: '', oneTime: false }));
+      if (knownNames.length > 0) {
+        info.textContent = `נטענו אוטומטית ${knownNames.length} חניכים מוכרים משכבה ${grade}`;
+        info.classList.remove('hidden');
+      } else {
+        info.textContent = `אין עדיין היסטוריית חניכים לשכבה ${grade}. הוסף חניכים למטה.`;
+        info.classList.remove('hidden');
+      }
+      renderStudents();
+    }
+
+    function addStudent(isOneTime) {
+      const input = document.getElementById(isOneTime ? 'one-time-student-name' : 'new-student-name');
       const name = input.value.trim();
       if (!name) return;
-      students.push({ name, status: 'נוכח', notes: '' });
+      if (students.some(s => s.name === name)) { input.value = ''; return; }
+      students.push({ name, status: 'נוכח', notes: '', oneTime: isOneTime });
       input.value = '';
       renderStudents();
     }
 
-    function setStudentStatus(idx, status) {
-      students[idx].status = status;
-      renderStudents();
-    }
-
-    function setStudentNotes(idx, notes) {
-      students[idx].notes = notes;
-    }
-
-    function removeStudent(idx) {
-      students.splice(idx, 1);
-      renderStudents();
-    }
+    function setStudentStatus(idx, status) { students[idx].status = status; renderStudents(); }
+    function setStudentNotes(idx, notes) { students[idx].notes = notes; }
+    function removeStudent(idx) { students.splice(idx, 1); renderStudents(); }
 
     function renderStudents() {
       const container = document.getElementById('students-list');
       if (students.length === 0) {
-        container.innerHTML = '<p class="text-slate-400 text-sm text-center py-4">עדיין לא נוספו חניכים לרשימה. הוסף חניך למעלה כדי להתחיל.</p>';
+        container.innerHTML = '<p class="text-slate-400 text-sm text-center py-4">עדיין לא נוספו חניכים לרשימה.</p>';
         return;
       }
       container.innerHTML = students.map((s, i) => `
-        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <div class="p-3 rounded-xl border ${s.oneTime ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'} flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div class="flex items-center justify-between sm:justify-start gap-2">
             <span class="font-bold text-slate-800">${s.name}</span>
-            <button type="button" onclick="removeStudent(${i})" class="text-xs text-red-500 hover:underline">הסר</button>
+            ${s.oneTime ? '<span class="text-[11px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-bold">חד-פעמי</span>' : ''}
+            <button type="button" onclick="removeStudent(${i})" class="text-xs text-red-500 hover:underline mr-1">הסר</button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="setStudentStatus(${i}, 'נוכח')" class="px-3 py-1 rounded-lg text-xs font-bold border ${s.status === 'נוכח' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300'}">נוכח</button>
@@ -297,13 +363,25 @@
     }
 
     async function submitAttendance() {
+      let activityType = document.getElementById('activity-type').value;
+      if (activityType === 'אחר') {
+        const other = document.getElementById('other-activity-input').value.trim();
+        activityType = other ? `אחר: ${other}` : 'אחר';
+      }
       const grade = document.getElementById('grade-select').value;
       const guide = document.getElementById('guide-name').value.trim() || 'לא צוין';
-      const date = document.getElementById('activity-date').value || new Date().toISOString().split('T')[0];
+      const rawDate = document.getElementById('activity-date').value || new Date().toISOString().split('T')[0];
+      const date = rawDate.split('-').reverse().join('/');
       const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
       const statusBox = document.getElementById('submit-status');
       const btn = document.getElementById('submit-btn');
 
+      if (!grade) {
+        statusBox.textContent = 'יש לבחור שכבה.';
+        statusBox.className = 'mb-4 p-3 rounded-xl text-sm font-medium text-center bg-amber-100 text-amber-800';
+        statusBox.classList.remove('hidden');
+        return;
+      }
       if (students.length === 0) {
         statusBox.textContent = 'יש להוסיף לפחות חניך אחד לפני השליחה.';
         statusBox.className = 'mb-4 p-3 rounded-xl text-sm font-medium text-center bg-amber-100 text-amber-800';
@@ -311,7 +389,11 @@
         return;
       }
 
-      const records = students.map(s => ({ date, time, grade, guide, student: s.name, status: s.status, notes: s.notes }));
+      const records = students.map(s => ({
+        date, time, grade, guide, student: s.name, status: s.status,
+        notes: s.oneTime ? (`[חד-פעמי] ${s.notes}`).trim() : s.notes,
+        activityType
+      }));
 
       btn.disabled = true;
       btn.textContent = 'שולח לגיליון...';
@@ -327,7 +409,10 @@
         statusBox.className = 'mb-4 p-3 rounded-xl text-sm font-medium text-center bg-emerald-100 text-emerald-800';
         statusBox.classList.remove('hidden');
         students = [];
+        document.getElementById('grade-select').value = '';
+        document.getElementById('roster-info').classList.add('hidden');
         renderStudents();
+        fetchRecordsSilently();
       } catch (err) {
         statusBox.textContent = 'שגיאה בשליחת הדיווח. בדוק את החיבור לאינטרנט ונסה שוב.';
         statusBox.className = 'mb-4 p-3 rounded-xl text-sm font-medium text-center bg-red-100 text-red-800';
@@ -339,14 +424,63 @@
     }
 
     async function loadDashboardData() {
-      const tbody = document.getElementById('dashboard-table-body');
-      tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">טוען נתונים מהגיליון...</td></tr>';
+      const container = document.getElementById('dashboard-groups');
+      container.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">טוען נתונים מהגיליון...</div>';
       try {
         const res = await fetch(SCRIPT_URL);
         allRecords = await res.json();
+        dataLoaded = true;
         renderDashboard();
       } catch (err) {
-        tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-red-500">שגיאה בטעינת הנתונים מהגיליון.</td></tr>';
+        container.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-red-500">שגיאה בטעינת הנתונים מהגיליון.</div>';
+      }
+    }
+
+    function toggleGroupDetails(idx) {
+      const el = document.getElementById(`group-details-${idx}`);
+      const btn = document.getElementById(`group-btn-${idx}`);
+      if (el.classList.contains('hidden')) {
+        el.classList.remove('hidden');
+        btn.textContent = 'הסתר פירוט ▲';
+      } else {
+        el.classList.add('hidden');
+        btn.textContent = 'הצג פירוט ▼';
+      }
+    }
+
+    async function editRecord(rowIndex, currentStatus, currentNotes) {
+      const newStatus = prompt('שנה סטטוס (נוכח / איחור / חסר):', currentStatus);
+      if (newStatus === null) return;
+      const newNotes = prompt('ערוך הערות:', currentNotes);
+      if (newNotes === null) return;
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'update', rowIndex, status: newStatus.trim(), notes: newNotes.trim() })
+        });
+        alert('השינוי נשמר בגיליון! טוען נתונים מעודכנים...');
+        setTimeout(loadDashboardData, 1000);
+      } catch (e) {
+        alert('שגיאה בעדכון הדיווח.');
+      }
+    }
+
+    async function deleteRecord(rowIndex, studentName) {
+      if (!confirm(`האם למחוק את הדיווח של ${studentName} מהגיליון?`)) return;
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', rowIndex })
+        });
+        alert('הדיווח נמחק מהגיליון! טוען נתונים מעודכנים...');
+        setTimeout(loadDashboardData, 1000);
+      } catch (e) {
+        alert('שגיאה במחיקת הדיווח.');
       }
     }
 
@@ -356,7 +490,7 @@
 
       const filtered = allRecords.filter(r => {
         if (gradeFilter && r.grade !== gradeFilter) return false;
-        if (searchFilter && !`${r.student} ${r.guide} ${r.notes}`.toLowerCase().includes(searchFilter)) return false;
+        if (searchFilter && !`${r.student} ${r.guide} ${r.notes} ${r.activityType}`.toLowerCase().includes(searchFilter)) return false;
         return true;
       });
 
@@ -370,31 +504,80 @@
       document.getElementById('kpi-absent').textContent = absent;
       document.getElementById('kpi-rate').textContent = rate + '%';
 
-      const tbody = document.getElementById('dashboard-table-body');
+      const container = document.getElementById('dashboard-groups');
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">אין נתונים להצגה.</td></tr>';
+        container.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">אין דיווחים להצגה.</div>';
         return;
       }
 
-      tbody.innerHTML = filtered.slice().reverse().map(r => {
-        const badgeClass = r.status === 'נוכח' ? 'bg-emerald-100 text-emerald-800' : (r.status === 'איחור' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800');
+      const groupsMap = {};
+      filtered.forEach(r => {
+        const d = cleanDate(r.date);
+        const t = cleanTime(r.time);
+        const key = `${d}|${t}|${r.grade}|${r.guide}|${r.activityType || ''}`;
+        if (!groupsMap[key]) {
+          groupsMap[key] = { date: d, time: t, grade: r.grade, guide: r.guide, activityType: r.activityType || 'לא צוין', items: [] };
+        }
+        groupsMap[key].items.push(r);
+      });
+
+      const groups = Object.values(groupsMap).reverse();
+      container.innerHTML = groups.map((g, idx) => {
+        const pCount = g.items.filter(x => x.status === 'נוכח').length;
+        const lCount = g.items.filter(x => x.status === 'איחור').length;
+        const aCount = g.items.filter(x => x.status === 'חסר').length;
+        const rowsHtml = g.items.map(r => {
+          const badge = r.status === 'נוכח' ? 'bg-emerald-100 text-emerald-800' : (r.status === 'איחור' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800');
+          const safeNotes = String(r.notes || '').replace(/'/g, "\\'");
+          const safeStatus = String(r.status || '').replace(/'/g, "\\'");
+          const safeStudent = String(r.student || '').replace(/'/g, "\\'");
+          return `
+            <tr class="border-t border-slate-100">
+              <td class="p-2.5 font-bold">${r.student || ''}</td>
+              <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badge}">${r.status || ''}</span></td>
+              <td class="p-2.5 text-slate-500 text-xs">${r.notes || ''}</td>
+              <td class="p-2.5 text-left whitespace-nowrap">
+                <button type="button" onclick="editRecord(${r.rowIndex}, '${safeStatus}', '${safeNotes}')" class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2 py-1 rounded-lg ml-1">ערוך</button>
+                <button type="button" onclick="deleteRecord(${r.rowIndex}, '${safeStudent}')" class="text-xs bg-red-50 hover:bg-red-100 text-red-700 font-bold px-2 py-1 rounded-lg">מחק</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-3">${r.date || ''}</td>
-            <td class="p-3">${r.time || ''}</td>
-            <td class="p-3 font-medium">${r.grade || ''}</td>
-            <td class="p-3">${r.guide || ''}</td>
-            <td class="p-3 font-bold">${r.student || ''}</td>
-            <td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-bold ${badgeClass}">${r.status || ''}</span></td>
-            <td class="p-3 text-slate-500">${r.notes || ''}</td>
-          </tr>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-extrabold text-blue-950">שכבה ${g.grade || '-'}</span>
+                  <span class="text-xs bg-blue-100 text-blue-900 px-2 py-0.5 rounded-full font-bold">${g.activityType}</span>
+                  <span class="text-xs text-slate-500">${g.date} • ${g.time}</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">מדריך: <b>${g.guide || 'לא צוין'}</b> | סה"כ: ${g.items.length} (${pCount} נוכח, ${lCount} איחור, ${aCount} חסר)</p>
+              </div>
+              <button type="button" id="group-btn-${idx}" onclick="toggleGroupDetails(${idx})" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">הצג פירוט ▼</button>
+            </div>
+            <div id="group-details-${idx}" class="hidden bg-slate-50 border-t border-slate-200 p-3">
+              <table class="w-full text-sm text-right bg-white rounded-xl overflow-hidden border border-slate-200">
+                <thead class="bg-slate-100 text-slate-600 text-xs">
+                  <tr>
+                    <th class="p-2.5">חניך</th>
+                    <th class="p-2.5">סטטוס</th>
+                    <th class="p-2.5">הערות</th>
+                    <th class="p-2.5 text-left">פעולות</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
         `;
       }).join('');
     }
 
     function exportCSV() {
-      const headers = ['תאריך', 'שעה', 'שכבה', 'מדריך', 'חניך', 'סטטוס', 'הערות'];
-      const rows = allRecords.map(r => [r.date, r.time, r.grade, r.guide, r.student, r.status, r.notes].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+      const headers = ['תאריך', 'שעה', 'סוג פעילות', 'שכבה', 'מדריך', 'חניך', 'סטטוס', 'הערות'];
+      const rows = allRecords.map(r => [cleanDate(r.date), cleanTime(r.time), r.activityType, r.grade, r.guide, r.student, r.status, r.notes].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
       const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
