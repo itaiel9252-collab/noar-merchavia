@@ -408,6 +408,13 @@
       return 'bg-red-600 text-white border-red-600';
     }
 
+    function statusTextClass(st) {
+      if (st === 'נוכח') return 'text-emerald-700 font-bold';
+      if (st === 'איחור') return 'text-amber-600 font-bold';
+      if (st === 'רישום') return 'text-blue-700 font-bold';
+      return 'text-red-600 font-bold';
+    }
+
     function setStudentStatus(idx, status) { students[idx].status = status; renderStudents(); }
     function setStudentNotes(idx, notes) { students[idx].notes = notes; }
     function removeStudent(idx) { students.splice(idx, 1); renderStudents(); }
@@ -595,46 +602,46 @@
       const aRate = total ? Math.round((aCount / total) * 100) : 0;
 
       const itemsHtml = g.items.map(r => `
-        <div class="bg-white px-4 py-3.5 rounded-2xl border border-slate-200 flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2 flex-wrap">
-            <button type="button" onclick="editRecord(${r.rowIndex},'${String(r.status||'').replace(/'/g,"\\'")}','${String(r.notes||'').replace(/'/g,"\\'")}','${String(r.student||'').replace(/'/g,"\\'")}')" class="px-3.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-bold">ערוך</button>
-            ${isAdminView ? `<button type="button" onclick="deleteRecord(${r.rowIndex},'${String(r.student||'').replace(/'/g,"\\'")}')" class="px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-sm font-bold">מחק</button>` : ''}
+        <div class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onclick="editRecord(${r.rowIndex},'${String(r.status||'').replace(/'/g,"\\'")}','${String(r.notes||'').replace(/'/g,"\\'")}','${String(r.student||'').replace(/'/g,"\\'")}')" class="px-3 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">ערוך</button>
+            ${isAdminView ? `<button type="button" onclick="deleteRecord(${r.rowIndex},'${String(r.student||'').replace(/'/g,"\\'")}')" class="px-3 py-1 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">מחק</button>` : ''}
           </div>
-          <div class="text-right font-bold text-slate-900">
-            ${r.student || ''} <span class="text-slate-400 font-normal">—</span> <span class="text-slate-700 font-medium">${r.status || ''}</span>
+          <div class="text-right font-bold text-slate-900 text-sm">
+            ${r.student || ''} <span class="text-slate-400 font-normal">—</span> <span class="${statusTextClass(r.status)}">${r.status || ''}</span>
             ${r.notes ? `<span class="block text-xs text-slate-500 font-normal">${r.notes}</span>` : ''}
           </div>
         </div>
       `).join('');
 
       return `
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-5 flex flex-col gap-3">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xl font-extrabold text-slate-900">שכבה ${g.grade || '-'}</span>
-                <span class="text-xs ${isAdminLog ? 'bg-slate-200 text-slate-800' : 'bg-blue-100 text-blue-900'} px-3 py-1 rounded-full font-bold">${g.activityType}</span>
+                <span class="text-lg font-extrabold text-slate-900">שכבה ${g.grade || '-'}</span>
+                <span class="text-xs ${isAdminLog ? 'bg-slate-200 text-slate-800' : 'bg-blue-100 text-blue-900'} px-2.5 py-0.5 rounded-full font-bold">${g.activityType}</span>
               </div>
-              <span class="text-sm text-slate-500 font-medium">${g.time} • ${g.date}</span>
+              <span class="text-xs text-slate-500 font-medium">${g.time} • ${g.date}</span>
             </div>
 
-            ${isAdminLog ? '' : `<p class="text-sm text-slate-600">מדריך: <b class="text-slate-900">${g.guide || 'לא צוין'}</b></p>`}
+            ${isAdminLog ? '' : `<p class="text-xs text-slate-600">מדריך: <b class="text-slate-900">${g.guide || 'לא צוין'}</b></p>`}
 
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <div class="flex flex-wrap items-center gap-2">
-                ${isAdminView ? `<button type="button" onclick="deleteGroup('${domId}')" class="px-4 py-2 rounded-2xl bg-red-50 hover:bg-red-100 text-red-600 text-sm font-bold">מחק</button>` : ''}
-                <button type="button" id="group-btn-${domId}" onclick="toggleGroupDetails('${domId}')" class="px-4 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold">פירוט ▼</button>
+                ${isAdminView ? `<button type="button" onclick="deleteGroup('${domId}')" class="px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">מחק</button>` : ''}
+                <button type="button" id="group-btn-${domId}" onclick="toggleGroupDetails('${domId}')" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">פירוט ▼</button>
               </div>
               ${isAdminLog ? '' : `
                 <div class="flex flex-wrap gap-2">
-                  <span class="text-xs bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-full font-bold whitespace-nowrap">נוכחות: ${pRate}%</span>
-                  <span class="text-xs bg-red-100 text-red-700 px-3 py-1.5 rounded-full font-bold whitespace-nowrap">חיסור: ${aRate}%</span>
+                  <span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-bold whitespace-nowrap">נוכחות: ${pRate}%</span>
+                  <span class="text-xs bg-red-100 text-red-700 px-2.5 py-1 rounded-full font-bold whitespace-nowrap">חיסור: ${aRate}%</span>
                 </div>
               `}
             </div>
           </div>
 
-          <div id="group-details-${domId}" class="hidden bg-slate-50 border-t border-slate-200 p-4 space-y-2.5">
+          <div id="group-details-${domId}" class="hidden bg-slate-50 border-t border-slate-200 p-3 space-y-2">
             ${itemsHtml}
           </div>
         </div>
