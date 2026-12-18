@@ -45,6 +45,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">לוח רכז</button>
+          <button type="button" id="btn-grades" onclick="showTab('grades')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">שכבות</button>
           <button type="button" id="btn-kids" onclick="showTab('kids')" class="hidden relative px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">
             חניכים
             <span id="kids-badge" class="hidden absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[11px] leading-[18px] text-center font-extrabold">!</span>
@@ -97,13 +98,6 @@
           </div>
         </div>
         <div id="students-box" class="space-y-2.5"></div>
-        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-          <label class="flex items-center gap-2 text-sm font-bold"><input type="checkbox" id="sp-check" onchange="toggleSpecial();saveDraft()"> קרה משהו מיוחד?</label>
-          <div id="sp-box" class="hidden space-y-2">
-            <textarea id="sp-text" oninput="saveDraft()" placeholder="פרט בקצרה..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></textarea>
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="sp-follow" onchange="saveDraft()"> חשוב שהרכז ייעקב אחרי זה</label>
-          </div>
-        </div>
         <p id="form-msg" class="hidden text-center text-sm font-bold p-3 rounded-xl"></p>
         <button type="button" id="send-btn" onclick="sendReport()" class="w-full bg-blue-900 hover:bg-blue-800 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl shadow-md">שלח דיווח</button>
       </section>
@@ -118,6 +112,20 @@
           <input type="text" id="mine-filter" oninput="renderMine()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
         <div id="mine-list" class="space-y-3.5"></div>
+      </section>
+
+      <section id="tab-view-grades" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-2xl font-extrabold text-blue-950">שכבות</h2>
+          <select id="g-select" onchange="renderGradesTab()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+            <option value="ד'">ד'</option><option value="ה'">ה'</option><option value="ו'">ו'</option>
+            <option value="ז'">ז'</option><option value="ח'">ח'</option><option value="ט'">ט'</option>
+            <option value="י'">י'</option><option value='י"א'>י"א</option><option value='י"ב'>י"ב</option>
+          </select>
+        </div>
+        <div id="g-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        <div id="g-charts" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        <div id="g-reports" class="space-y-3.5"></div>
       </section>
 
       <section id="tab-view-kids" class="hidden space-y-4">
@@ -259,9 +267,6 @@
         guide: document.getElementById('guide-name').value,
         date: document.getElementById('activity-date').value,
         other: document.getElementById('other-activity').value,
-        spCheck: document.getElementById('sp-check').checked,
-        spText: document.getElementById('sp-text').value,
-        spFollow: document.getElementById('sp-follow').checked,
         roster
       };
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
@@ -276,10 +281,6 @@
         if (d.guide) document.getElementById('guide-name').value = d.guide;
         if (d.date) document.getElementById('activity-date').value = d.date;
         document.getElementById('other-activity').value = d.other || '';
-        document.getElementById('sp-check').checked = !!d.spCheck;
-        toggleSpecial();
-        document.getElementById('sp-text').value = d.spText || '';
-        document.getElementById('sp-follow').checked = !!d.spFollow;
         if (Array.isArray(d.roster) && d.roster.length) { roster = d.roster; renderRoster(); return true; }
       } catch {}
       return false;
@@ -319,6 +320,7 @@
       document.getElementById('app-screen').classList.remove('hidden');
       document.getElementById('role-label').textContent = role === 'admin' ? 'רכז נוער' : 'מדריך';
       document.getElementById('btn-dash').classList.toggle('hidden', role !== 'admin');
+      document.getElementById('btn-grades').classList.toggle('hidden', role !== 'admin');
       document.getElementById('btn-kids').classList.toggle('hidden', role !== 'admin');
       document.getElementById('btn-form').classList.remove('hidden');
       document.getElementById('btn-mine').classList.toggle('hidden', role !== 'guide');
@@ -327,17 +329,17 @@
     }
     function logout() { role = null; document.getElementById('app-screen').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); }
     function showTab(t) {
-      ['form','mine','kids','dash'].forEach(x => document.getElementById('tab-view-' + x).classList.toggle('hidden', x !== t));
+      ['form','mine','grades','kids','dash'].forEach(x => document.getElementById('tab-view-' + x).classList.toggle('hidden', x !== t));
       if (t === 'kids') {
         localStorage.setItem(SEEN_ALERTS_KEY, getKidsAlertFingerprint());
         updateKidsBadge();
         renderKidsTab();
       }
+      if (t === 'grades') renderGradesTab();
       if (t === 'mine') renderMine();
       if (t === 'dash') renderDash();
     }
     function toggleOther() { document.getElementById('other-activity').classList.toggle('hidden', document.getElementById('activity-type').value !== 'אחר'); }
-    function toggleSpecial() { document.getElementById('sp-box').classList.toggle('hidden', !document.getElementById('sp-check').checked); }
 
     async function loadAll(forceRender) {
       try {
@@ -347,7 +349,10 @@
         if (!Array.isArray(data)) return;
         records = data;
         updateKidsBadge();
-        if (forceRender) { if (role === 'admin') { renderDash(); renderKidsTab(); } else renderMine(); }
+        if (forceRender) {
+          if (role === 'admin') { renderDash(); renderGradesTab(); renderKidsTab(); }
+          else renderMine();
+        }
       } catch (e) {}
     }
 
@@ -422,24 +427,21 @@
       const dup = records.some(r => !isAdminAction(r) && r.date === date && r.grade === grade && r.activityType === activityType);
       if (dup && !confirm('כבר קיים דיווח לאותה שכבה, תאריך וסוג פעילות. לשלוח בכל זאת?')) return;
 
-      const spOn = document.getElementById('sp-check').checked;
-      const spText = document.getElementById('sp-text').value.trim();
-      const spFollow = document.getElementById('sp-follow').checked;
-      const spTag = spOn && spText ? ` [מיוחד: ${spText}]${spFollow ? ' [מעקב]' : ''}` : '';
-
       const btn = document.getElementById('send-btn'); isSubmitting = true; btn.disabled = true; btn.textContent = 'שולח...';
       try {
         localStorage.setItem('noar_guide', guide);
         document.getElementById('mine-filter').value = guide;
         const recs = roster.map(s => ({
           date, time, grade, guide, student: s.name, status: s.status, activityType,
-          notes: `${s.isNew ? '[ממתין לאישור] ' : ''}${s.notifyAdmin ? '[יידוע רכזת] ' : ''}${s.notes}${spTag}`.trim()
+          notes: `${s.isNew ? '[ממתין לאישור] ' : ''}${s.notifyAdmin ? '[יידוע רכזת] ' : ''}${s.notes}`.trim()
         }));
-        await postToSheet({ records: recs });
+        records = [...records, ...recs];
         clearDraft();
+        if (role === 'admin') { renderDash(); renderGradesTab(); renderKidsTab(); } else renderMine();
+        await postToSheet({ records: recs });
         const msg = document.getElementById('form-msg');
         msg.textContent = 'הדיווח נשלח!'; msg.className = 'text-center text-sm font-bold p-3 rounded-xl bg-emerald-100 text-emerald-800'; msg.classList.remove('hidden');
-        setTimeout(() => loadAll(false), 1500);
+        setTimeout(() => loadAll(true), 600);
       } finally { isSubmitting = false; btn.disabled = false; btn.textContent = 'שלח דיווח'; }
     }
 
@@ -463,11 +465,9 @@
       const g = groupsMap[id]; if (!g) return;
       const present = g.items.filter(x => x.status === 'נוכח').map(x => x.student);
       const late = g.items.filter(x => x.status === 'איחור').map(x => x.student);
-      const sp = g.items.map(x => String(x.notes || '').match(/\[מיוחד: ([^\]]+)\]/)).map(m => m && m[1]).filter(Boolean)[0];
       const pRate = g.items.length ? Math.round(present.length / g.items.length * 100) : 0;
       const lines = [`נוער מרחביה · שכבה ${g.grade}`, `${g.activityType} · ${g.date} (${g.guide})`, `נוכחים (${present.length}/${g.items.length} · ${pRate}%): ${present.join(', ') || '—'}`];
       if (late.length) lines.push(`איחרו: ${late.join(', ')}`);
-      if (sp) lines.push(`מיוחד: ${sp}`);
       const text = lines.join('\n');
       const win = window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
       if (!win && navigator.clipboard) navigator.clipboard.writeText(text).then(() => alert('הסיכום הועתק ללוח.'));
@@ -484,16 +484,14 @@
       const canDelete = mode === 'admin';
       const tot = g.items.length, p = g.items.filter(x => x.status === 'נוכח').length, l = g.items.filter(x => x.status === 'איחור').length, a = g.items.filter(x => x.status === 'חסר').length;
       const pRate = tot ? Math.round(p / tot * 100) : 0, aRate = tot ? Math.round(a / tot * 100) : 0;
-      const hasSp = g.items.some(x => String(x.notes || '').includes('[מיוחד:'));
       const hasNotify = g.items.some(isKidNotify);
       return `
-        <div class="bg-white rounded-2xl border ${!isGuideMine && (hasSp || hasNotify) ? 'border-amber-400' : 'border-slate-200'} shadow-sm overflow-hidden">
+        <div class="bg-white rounded-2xl border ${!isGuideMine && hasNotify ? 'border-amber-400' : 'border-slate-200'} shadow-sm overflow-hidden">
           <div class="p-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-extrabold text-blue-950">שכבה ${esc(g.grade)}</span>
                 <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold">${esc(g.activityType)}</span>
-                ${!isGuideMine && hasSp ? '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">מיוחד</span>' : ''}
                 ${!isGuideMine && hasNotify ? '<span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">ליידוע רכזת</span>' : ''}
                 <span class="text-xs text-slate-500">${esc(g.date)} • ${esc(g.time)}</span>
               </div>
@@ -546,6 +544,39 @@
       const list = records.filter(r => !isAdminAction(r) && q && String(r.guide || '').toLowerCase().includes(q));
       groupsMap = {};
       document.getElementById('mine-list').innerHTML = list.length ? groupByReport(list).map((g,i) => cardHtml(g,'m_'+i,'guide')).join('') : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים.</div>';
+    }
+
+    function renderGradesTab() {
+      const g = document.getElementById('g-select').value;
+      const att = records.filter(r => !isAdminAction(r) && r.grade === g);
+      const groups = groupByReport(att);
+      const p = att.filter(r => r.status === 'נוכח').length;
+      const pct = att.length ? Math.round(p / att.length * 100) : 0;
+      const uniq = new Set(att.filter(r => r.status === 'נוכח').map(r => r.student)).size;
+
+      const dayNames = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'], dayStats = {};
+      groups.forEach(rep => {
+        const iso = toISO(rep.date); if (!iso) return;
+        const d = new Date(iso + 'T12:00:00').getDay(), tot = rep.items.length, pres = rep.items.filter(x => x.status === 'נוכח').length;
+        const o = dayStats[d] || { reports: 0, sumPct: 0 }; o.reports++; o.sumPct += tot ? (pres / tot * 100) : 0; dayStats[d] = o;
+      });
+      const regularDays = Object.entries(dayStats).filter(([,v]) => v.reports >= 2).map(([d,v]) => [dayNames[d], Math.round(v.sumPct / v.reports)]);
+
+      const byType = {};
+      att.forEach(r => { (byType[r.activityType] = byType[r.activityType] || {t:0,p:0}).t++; if (r.status === 'נוכח') byType[r.activityType].p++; });
+
+      document.getElementById('g-kpis').innerHTML = `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">נוכחות שכבה</div><div class="text-3xl font-extrabold text-emerald-600">${pct}%</div></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">דיווחים</div><div class="text-3xl font-extrabold text-blue-950">${groups.length}</div></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">חניכים ייחודיים</div><div class="text-3xl font-extrabold text-indigo-700">${uniq}</div></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">חניכים ברשימה</div><div class="text-3xl font-extrabold text-slate-800">${getGradeRosterNames(g).length}</div></div>`;
+
+      document.getElementById('g-charts').innerHTML = `
+        <div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">ממוצע לפי יום קבוע</div>${regularDays.length ? regularDays.map(([lbl,val]) => `<div class="text-xs flex items-center gap-2"><span class="w-12">${lbl}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-blue-700 h-full" style="width:${val}%"></div></div><span>${val}%</span></div>`).join('') : '<div class="text-xs text-slate-400">אין עדיין מספיק דיווחים קבועים.</div>'}</div>
+        <div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">נוכחות לפי סוג פעילות</div>${Object.keys(byType).length ? Object.entries(byType).map(([lbl,v]) => { const val = v.t?Math.round(v.p/v.t*100):0; return `<div class="text-xs flex items-center gap-2"><span class="w-28 truncate">${esc(lbl)}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-emerald-600 h-full" style="width:${val}%"></div></div><span>${val}%</span></div>`; }).join('') : '<div class="text-xs text-slate-400">אין דיווחים לשכבה.</div>'}</div>`;
+
+      groupsMap = {};
+      document.getElementById('g-reports').innerHTML = groups.length ? groups.map((rep,i) => cardHtml(rep,'g_'+i,'admin')).join('') : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים לשכבה.</div>';
     }
 
     function renderMissingDayBar() {
@@ -708,23 +739,39 @@
       if (notify && !cleanText) return alert('חובה לכתוב הערה כשמסמנים יידוע רכזת.');
       isSubmitting = true;
       notes = notify ? `[יידוע רכזת] ${cleanText}` : notes;
+      const target = records.find(r => Number(r.rowIndex) === Number(editRow));
+      if (target) { target.status = editStatus; target.notes = notes.trim(); }
+      closeModal();
+      if (role === 'admin') { renderDash(); renderGradesTab(); renderKidsTab(); } else renderMine();
       const payload = { action: 'update', rowIndex: editRow, status: editStatus, notes: notes.trim() };
       if (role === 'admin') payload.adminPassword = ADMIN_PASS; else payload.guidePassword = GUIDE_PASS;
-      closeModal(); await postToSheet(payload); isSubmitting = false; setTimeout(() => loadAll(true), 1500);
+      await postToSheet(payload);
+      isSubmitting = false;
+      setTimeout(() => loadAll(true), 600);
     }
     async function markHandled(rowIndex, notes) {
       const clean = notes.replace('[מעקב]', '[טופל]').replace('[יידוע רכזת]', '[טופל]');
+      const target = records.find(r => Number(r.rowIndex) === Number(rowIndex));
+      if (target) target.notes = clean;
+      renderDash(); renderGradesTab(); renderKidsTab();
       await postToSheet({ action: 'update', rowIndex, notes: clean, adminPassword: ADMIN_PASS });
-      setTimeout(() => loadAll(true), 1200);
+      setTimeout(() => loadAll(true), 600);
     }
     async function approveNew(rowIndex, notes) {
-      await postToSheet({ action: 'update', rowIndex, notes: notes.replace('[ממתין לאישור]', '[מאושר]'), adminPassword: ADMIN_PASS });
-      setTimeout(() => loadAll(true), 1200);
+      const updated = notes.replace('[ממתין לאישור]', '[מאושר]');
+      const target = records.find(r => Number(r.rowIndex) === Number(rowIndex));
+      if (target) target.notes = updated;
+      renderDash(); renderGradesTab(); renderKidsTab();
+      await postToSheet({ action: 'update', rowIndex, notes: updated, adminPassword: ADMIN_PASS });
+      setTimeout(() => loadAll(true), 600);
     }
     async function delGroup(id) {
       const g = groupsMap[id]; if (!g || !confirm('למחוק את כל הדיווח?')) return;
-      await postToSheet({ action: 'deleteGroup', rowIndexes: g.items.map(x => x.rowIndex), adminPassword: ADMIN_PASS });
-      setTimeout(() => loadAll(true), 1500);
+      const rowsSet = new Set(g.items.map(x => Number(x.rowIndex)));
+      records = records.filter(r => !rowsSet.has(Number(r.rowIndex)));
+      renderDash(); renderGradesTab(); renderKidsTab();
+      await postToSheet({ action: 'deleteGroup', rowIndexes: [...rowsSet], adminPassword: ADMIN_PASS });
+      setTimeout(() => loadAll(true), 600);
     }
 
     async function shareReportPdf(id) {
