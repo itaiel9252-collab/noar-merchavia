@@ -206,14 +206,16 @@
     }
 
     function statusSelectedStyle(st) {
-      if (st === 'נוכח') return 'background-color:#15803d;color:#ffffff;border-color:#166534;';
-      if (st === 'איחור') return 'background-color:#d97706;color:#ffffff;border-color:#b45309;';
-      return 'background-color:#be123c;color:#ffffff;border-color:#9f1239;';
+      if (st === 'נוכח') return 'background-color:#15803d;color:#ffffff;border-color:#14532d;';
+      if (st === 'איחור') return 'background-color:#d97706;color:#ffffff;border-color:#92400e;';
+      if (st === 'רישום') return 'background-color:#0f766e;color:#ffffff;border-color:#134e4a;';
+      return 'background-color:#be123c;color:#ffffff;border-color:#881337;';
     }
 
     function statusIdleStyle(st) {
       if (st === 'נוכח') return 'background-color:#ecfdf5;color:#15803d;border-color:#a7f3d0;';
       if (st === 'איחור') return 'background-color:#fffbeb;color:#b45309;border-color:#fde68a;';
+      if (st === 'רישום') return 'background-color:#f0fdfa;color:#0f766e;border-color:#99f6e4;';
       return 'background-color:#fff1f2;color:#be123c;border-color:#fecdd3;';
     }
 
@@ -410,7 +412,7 @@
                 <div class="flex flex-wrap items-center gap-1.5">
                   <b class="text-stone-900">${r.student}</b>
                   <span class="text-stone-400">—</span>
-                  <span style="color:${statusTextColor(r.status)};" class="font-black">${r.status}</span>
+                  <span style="${statusIdleStyle(r.status)}" class="text-xs px-2.5 py-0.5 rounded-full font-black border">${r.status}</span>
                   ${r.notes ? `<span class="text-xs text-stone-500 bg-stone-100 px-2 py-0.5 rounded-lg mr-1">${r.notes}</span>` : ''}
                 </div>
                 <div class="flex gap-1.5">
