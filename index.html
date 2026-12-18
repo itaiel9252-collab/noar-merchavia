@@ -43,15 +43,16 @@
   <!-- מסך ראשי -->
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
     <header class="bg-blue-900 text-white shadow-md sticky top-0 z-20">
-      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
         <div>
           <h1 class="text-lg font-bold leading-tight">נוער מרחביה</h1>
           <p id="role-badge" class="text-xs text-blue-200"></p>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="nav-dashboard-btn" onclick="switchView('dashboard')" class="hidden px-3 py-1.5 rounded-lg text-sm font-medium bg-blue-800 hover:bg-blue-700">לוח רכז</button>
-          <button type="button" id="nav-form-btn" onclick="switchView('form')" class="hidden px-3 py-1.5 rounded-lg text-sm font-medium bg-blue-800 hover:bg-blue-700">טופס דיווח</button>
-          <button type="button" onclick="logout()" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-red-600 hover:bg-red-700">התנתק / נעל</button>
+        <div class="flex flex-wrap items-center gap-2 justify-end">
+          <button type="button" id="nav-dashboard-btn" onclick="switchView('dashboard')" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-blue-800 hover:bg-blue-700">לוח רכז</button>
+          <button type="button" id="nav-form-btn" onclick="switchView('form')" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-blue-800 hover:bg-blue-700">טופס דיווח</button>
+          <button type="button" id="nav-my-reports-btn" onclick="switchView('my-reports')" class="hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-blue-700 hover:bg-blue-600">עריכת הדיווחים שלי</button>
+          <button type="button" onclick="logout()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-red-600 hover:bg-red-700">התנתק / נעל</button>
         </div>
       </div>
     </header>
@@ -130,6 +131,23 @@
         </div>
       </section>
 
+      <!-- עריכת הדיווחים שלי (למדריך) -->
+      <section id="view-my-reports" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-2xl font-extrabold text-blue-950">הדיווחים שלי</h2>
+          <button type="button" onclick="loadMyReports()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-sm font-bold hover:bg-blue-800">רענן</button>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center">
+          <label class="text-sm font-medium text-slate-700">סנן לפי השם שלך:</label>
+          <input type="text" id="my-guide-filter" oninput="renderMyReports()" placeholder="הזן את שמך בדיוק כפי שדיווחת..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
+        </div>
+
+        <div id="my-reports-container" class="space-y-3">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">טוען דיווחים...</div>
+        </div>
+      </section>
+
       <!-- לוח בקרה לרכז נוער -->
       <section id="view-dashboard" class="hidden space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -164,25 +182,13 @@
           <p id="admin-add-status" class="hidden text-xs font-medium text-emerald-700"></p>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <p class="text-xs text-slate-500">סה"כ דיווחי חניכים</p>
-            <p id="kpi-total" class="text-2xl font-extrabold text-blue-950 mt-1">0</p>
-          </div>
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <p class="text-xs text-slate-500">אחוז נוכחות כללי</p>
-            <p id="kpi-rate" class="text-2xl font-extrabold text-emerald-600 mt-1">0%</p>
-          </div>
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <p class="text-xs text-slate-500">נוכחים</p>
-            <p id="kpi-present" class="text-2xl font-extrabold text-blue-600 mt-1">0</p>
-          </div>
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <p class="text-xs text-slate-500">איחור / חסר</p>
-            <p id="kpi-absent" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
-          </div>
+        <!-- מונה אחוז נוכחות כללי בלבד -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm max-w-xs">
+          <p class="text-sm text-slate-500 font-medium">אחוז נוכחות כללי</p>
+          <p id="kpi-rate" class="text-4xl font-extrabold text-emerald-600 mt-1">0%</p>
         </div>
 
+        <!-- סינון -->
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-3">
           <select id="filter-grade" onchange="renderDashboard()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
             <option value="">כל השכבות</option>
@@ -199,15 +205,27 @@
           <input type="text" id="filter-search" oninput="renderDashboard()" placeholder="חפש לפי מדריך, סוג פעילות או שם חניך..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
 
-        <div id="dashboard-groups" class="space-y-3">
-          <div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">טוען נתונים מהגיליון...</div>
+        <!-- דיווחי נוכחות (מילוי טופס) -->
+        <div class="space-y-3">
+          <h3 class="text-lg font-extrabold text-blue-950">דיווחי נוכחות</h3>
+          <div id="dashboard-attendance-groups" class="space-y-3">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">טוען נתונים מהגיליון...</div>
+          </div>
+        </div>
+
+        <!-- פעולות רכז (רישום חניך וכדומה) -->
+        <div class="space-y-3 pt-4 border-t border-slate-200">
+          <h3 class="text-lg font-extrabold text-slate-700">פעולות רכז (רישום חניכים וכדומה)</h3>
+          <div id="dashboard-admin-groups" class="space-y-3">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">אין פעולות רכז להצגה.</div>
+          </div>
         </div>
       </section>
 
     </main>
   </div>
 
-  <!-- חלונית עריכה לרכז עם כפתורים -->
+  <!-- חלונית עריכה עם כפתורים -->
   <div id="edit-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-sm border border-slate-200 space-y-4">
       <div class="flex items-center justify-between">
@@ -243,12 +261,18 @@
     let students = [];
     let allRecords = [];
     let dataLoaded = false;
-    let currentGroups = [];
+    let currentGroupsMapByKey = {};
 
     document.getElementById('activity-date').valueAsDate = new Date();
     document.getElementById('password-input').addEventListener('keydown', e => {
       if (e.key === 'Enter') handleLogin();
     });
+
+    const savedGuideName = localStorage.getItem('noar_guide_name');
+    if (savedGuideName) {
+      document.getElementById('guide-name').value = savedGuideName;
+      document.getElementById('my-guide-filter').value = savedGuideName;
+    }
 
     const savedRole = localStorage.getItem('noar_role');
     if (savedRole === 'guide' || savedRole === 'admin') {
@@ -274,6 +298,10 @@
         if (!isNaN(d)) return d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
       }
       return s;
+    }
+
+    function isAdminActionRecord(r) {
+      return r.activityType === 'רישום חניך' || r.status === 'רישום';
     }
 
     function toggleOtherActivity() {
@@ -319,12 +347,14 @@
       if (currentRole === 'guide') {
         document.getElementById('role-badge').textContent = 'מחובר כמדריך';
         document.getElementById('nav-dashboard-btn').classList.add('hidden');
-        document.getElementById('nav-form-btn').classList.add('hidden');
+        document.getElementById('nav-form-btn').classList.remove('hidden');
+        document.getElementById('nav-my-reports-btn').classList.remove('hidden');
         switchView('form');
       } else {
         document.getElementById('role-badge').textContent = 'מחובר כרכז נוער';
         document.getElementById('nav-dashboard-btn').classList.remove('hidden');
         document.getElementById('nav-form-btn').classList.remove('hidden');
+        document.getElementById('nav-my-reports-btn').classList.add('hidden');
         switchView('dashboard');
       }
     }
@@ -339,8 +369,12 @@
     function switchView(view) {
       document.getElementById('view-form').classList.add('hidden');
       document.getElementById('view-dashboard').classList.add('hidden');
+      document.getElementById('view-my-reports').classList.add('hidden');
       if (view === 'form') document.getElementById('view-form').classList.remove('hidden');
-      else if (view === 'dashboard' && currentRole === 'admin') {
+      else if (view === 'my-reports') {
+        document.getElementById('view-my-reports').classList.remove('hidden');
+        loadMyReports();
+      } else if (view === 'dashboard' && currentRole === 'admin') {
         document.getElementById('view-dashboard').classList.remove('hidden');
         loadDashboardData();
       }
@@ -451,6 +485,11 @@
         return;
       }
 
+      if (guide !== 'לא צוין') {
+        localStorage.setItem('noar_guide_name', guide);
+        document.getElementById('my-guide-filter').value = guide;
+      }
+
       const records = students.map(s => ({
         date, time, grade, guide, student: s.name, status: s.status,
         notes: s.oneTime ? (`[חד-פעמי] ${s.notes}`).trim() : s.notes,
@@ -485,7 +524,6 @@
       }
     }
 
-    // הוספת חניך קבוע / חד-פעמי ישירות ע"י הרכז ללא דיווח נוכחות
     async function adminAddStudent(isOneTime) {
       const grade = document.getElementById('admin-add-grade').value;
       const nameInput = document.getElementById('admin-add-name');
@@ -531,22 +569,73 @@
       }
     }
 
+    async function loadMyReports() {
+      const container = document.getElementById('my-reports-container');
+      container.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">טוען דיווחים...</div>';
+      try {
+        const res = await fetch(SCRIPT_URL);
+        allRecords = await res.json();
+        dataLoaded = true;
+        renderMyReports();
+      } catch (err) {
+        container.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-red-500">שגיאה בטעינת הדיווחים.</div>';
+      }
+    }
+
+    function renderMyReports() {
+      const nameFilter = document.getElementById('my-guide-filter').value.trim().toLowerCase();
+      const container = document.getElementById('my-reports-container');
+
+      const filtered = allRecords.filter(r => {
+        if (isAdminActionRecord(r)) return false;
+        if (!nameFilter) return false;
+        return String(r.guide || '').trim().toLowerCase().includes(nameFilter);
+      });
+
+      if (!nameFilter) {
+        container.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-500 text-sm">הזן את שמך למעלה כדי לראות ולערוך את הדיווחים שלך.</div>';
+        return;
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">לא נמצאו דיווחים תחת השם הזה.</div>';
+        return;
+      }
+
+      const groups = groupRecords(filtered);
+      container.innerHTML = groups.map((g, idx) => buildGroupCardHtml(g, `my-${idx}`, false)).join('');
+    }
+
     async function loadDashboardData() {
-      const container = document.getElementById('dashboard-groups');
-      container.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">טוען נתונים מהגיליון...</div>';
+      const attContainer = document.getElementById('dashboard-attendance-groups');
+      attContainer.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">טוען נתונים מהגיליון...</div>';
       try {
         const res = await fetch(SCRIPT_URL);
         allRecords = await res.json();
         dataLoaded = true;
         renderDashboard();
       } catch (err) {
-        container.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-red-500">שגיאה בטעינת הנתונים מהגיליון.</div>';
+        attContainer.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-red-500">שגיאה בטעינת הנתונים מהגיליון.</div>';
       }
     }
 
-    function toggleGroupDetails(idx) {
-      const el = document.getElementById(`group-details-${idx}`);
-      const btn = document.getElementById(`group-btn-${idx}`);
+    function groupRecords(records) {
+      const map = {};
+      records.forEach(r => {
+        const d = cleanDate(r.date);
+        const t = cleanTime(r.time);
+        const key = `${d}|${t}|${r.grade}|${r.guide}|${r.activityType || ''}`;
+        if (!map[key]) {
+          map[key] = { key, date: d, time: t, grade: r.grade, guide: r.guide, activityType: r.activityType || 'לא צוין', items: [] };
+        }
+        map[key].items.push(r);
+      });
+      return Object.values(map).reverse();
+    }
+
+    function toggleGroupDetails(id) {
+      const el = document.getElementById(`group-details-${id}`);
+      const btn = document.getElementById(`group-btn-${id}`);
       if (el.classList.contains('hidden')) {
         el.classList.remove('hidden');
         btn.textContent = 'הסתר פירוט ▲';
@@ -556,13 +645,80 @@
       }
     }
 
-    async function deleteGroup(idx) {
-      const group = currentGroups[idx];
+    function buildGroupCardHtml(g, domId, isAdminView) {
+      currentGroupsMapByKey[domId] = g;
+      const isAdminLog = g.activityType === 'רישום חניך';
+      const total = g.items.length;
+      const pCount = g.items.filter(x => x.status === 'נוכח').length;
+      const lCount = g.items.filter(x => x.status === 'איחור').length;
+      const aCount = g.items.filter(x => x.status === 'חסר').length;
+      const pRate = total > 0 ? Math.round((pCount / total) * 100) : 0;
+      const aRate = total > 0 ? Math.round((aCount / total) * 100) : 0;
+
+      const rowsHtml = g.items.map(r => {
+        const badge = r.status === 'נוכח' ? 'bg-emerald-100 text-emerald-800'
+          : (r.status === 'איחור' ? 'bg-amber-100 text-amber-800'
+          : (r.status === 'רישום' ? 'bg-blue-100 text-blue-800' : 'bg-red-100 text-red-800'));
+        const safeNotes = String(r.notes || '').replace(/'/g, "\\'");
+        const safeStatus = String(r.status || '').replace(/'/g, "\\'");
+        const safeStudent = String(r.student || '').replace(/'/g, "\\'");
+        return `
+          <tr class="border-t border-slate-100">
+            <td class="p-2.5 font-bold">${r.student || ''}</td>
+            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badge}">${r.status || ''}</span></td>
+            <td class="p-2.5 text-slate-500 text-xs">${r.notes || ''}</td>
+            <td class="p-2.5 text-left whitespace-nowrap">
+              <button type="button" onclick="editRecord(${r.rowIndex}, '${safeStatus}', '${safeNotes}', '${safeStudent}')" class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2 py-1 rounded-lg ml-1">ערוך</button>
+              ${isAdminView ? `<button type="button" onclick="deleteRecord(${r.rowIndex}, '${safeStudent}')" class="text-xs bg-red-50 hover:bg-red-100 text-red-700 font-bold px-2 py-1 rounded-lg">מחק</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const statsLine = isAdminLog
+        ? `פעולת רכז | סה"כ: ${total}`
+        : `מדריך: <b>${g.guide || 'לא צוין'}</b> | סה"כ: ${total} (${pCount} נוכח, ${lCount} איחור, ${aCount} חסר) • <span class="text-emerald-700 font-bold">נוכחות: ${pRate}%</span> | <span class="text-red-600 font-bold">חיסור: ${aRate}%</span>`;
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-extrabold text-blue-950">שכבה ${g.grade || '-'}</span>
+                <span class="text-xs ${isAdminLog ? 'bg-slate-200 text-slate-800' : 'bg-blue-100 text-blue-900'} px-2 py-0.5 rounded-full font-bold">${g.activityType}</span>
+                <span class="text-xs text-slate-500">${g.date} • ${g.time}</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">${statsLine}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              ${isAdminView ? `<button type="button" onclick="deleteGroup('${domId}')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">מחק דיווח</button>` : ''}
+              <button type="button" id="group-btn-${domId}" onclick="toggleGroupDetails('${domId}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">הצג פירוט ▼</button>
+            </div>
+          </div>
+          <div id="group-details-${domId}" class="hidden bg-slate-50 border-t border-slate-200 p-3">
+            <table class="w-full text-sm text-right bg-white rounded-xl overflow-hidden border border-slate-200">
+              <thead class="bg-slate-100 text-slate-600 text-xs">
+                <tr>
+                  <th class="p-2.5">חניך</th>
+                  <th class="p-2.5">סטטוס</th>
+                  <th class="p-2.5">הערות</th>
+                  <th class="p-2.5 text-left">פעולות</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function deleteGroup(domId) {
+      const group = currentGroupsMapByKey[domId];
       if (!group) return;
       const rowIndexes = group.items.map(r => r.rowIndex).filter(Boolean);
       if (rowIndexes.length === 0) return;
 
-      if (!confirm(`האם למחוק את כל הדיווח של שכבה ${group.grade} (${group.date}, ${group.items.length} חניכים)?`)) return;
+      if (!confirm(`האם למחוק את כל הדיווח של שכבה ${group.grade} (${group.date}, ${group.items.length} שורות)?`)) return;
 
       try {
         await fetch(SCRIPT_URL, {
@@ -610,20 +766,26 @@
       if (!editingRowIndex) return;
       const newNotes = document.getElementById('edit-notes-input').value.trim();
       closeEditModal();
+      const payload = {
+        action: 'update',
+        rowIndex: editingRowIndex,
+        status: editingStatus,
+        notes: newNotes
+      };
+      if (currentRole === 'admin') payload.adminPassword = ADMIN_PASSWORD;
+      else payload.guidePassword = GUIDE_PASSWORD;
+
       try {
         await fetch(SCRIPT_URL, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'update',
-            rowIndex: editingRowIndex,
-            status: editingStatus,
-            notes: newNotes,
-            adminPassword: ADMIN_PASSWORD
-          })
+          body: JSON.stringify(payload)
         });
-        setTimeout(loadDashboardData, 1000);
+        setTimeout(() => {
+          if (currentRole === 'admin') loadDashboardData();
+          else loadMyReports();
+        }, 1000);
       } catch (e) {
         alert('שגיאה בעדכון הדיווח.');
       }
@@ -658,92 +820,31 @@
         return true;
       });
 
-      // לא סופרים שורות "רישום" ללא דיווח נוכחות בסטטיסטיקת אחוזי הנוכחות
-      const attendanceOnly = filtered.filter(r => r.status !== 'רישום');
-      const total = attendanceOnly.length;
-      const present = attendanceOnly.filter(r => r.status === 'נוכח').length;
-      const absent = total - present;
-      const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+      const attendanceRecords = filtered.filter(r => !isAdminActionRecord(r));
+      const adminActionRecords = filtered.filter(r => isAdminActionRecord(r));
 
-      document.getElementById('kpi-total').textContent = total;
-      document.getElementById('kpi-present').textContent = present;
-      document.getElementById('kpi-absent').textContent = absent;
+      const total = attendanceRecords.length;
+      const present = attendanceRecords.filter(r => r.status === 'נוכח').length;
+      const rate = total > 0 ? Math.round((present / total) * 100) : 0;
       document.getElementById('kpi-rate').textContent = rate + '%';
 
-      const container = document.getElementById('dashboard-groups');
-      if (filtered.length === 0) {
-        container.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">אין דיווחים להצגה.</div>';
-        return;
+      currentGroupsMapByKey = {};
+
+      const attContainer = document.getElementById('dashboard-attendance-groups');
+      if (attendanceRecords.length === 0) {
+        attContainer.innerHTML = '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400">אין דיווחי נוכחות להצגה.</div>';
+      } else {
+        const attGroups = groupRecords(attendanceRecords);
+        attContainer.innerHTML = attGroups.map((g, idx) => buildGroupCardHtml(g, `att-${idx}`, true)).join('');
       }
 
-      const groupsMap = {};
-      filtered.forEach(r => {
-        const d = cleanDate(r.date);
-        const t = cleanTime(r.time);
-        const key = `${d}|${t}|${r.grade}|${r.guide}|${r.activityType || ''}`;
-        if (!groupsMap[key]) {
-          groupsMap[key] = { date: d, time: t, grade: r.grade, guide: r.guide, activityType: r.activityType || 'לא צוין', items: [] };
-        }
-        groupsMap[key].items.push(r);
-      });
-
-      currentGroups = Object.values(groupsMap).reverse();
-      container.innerHTML = currentGroups.map((g, idx) => {
-        const pCount = g.items.filter(x => x.status === 'נוכח').length;
-        const lCount = g.items.filter(x => x.status === 'איחור').length;
-        const aCount = g.items.filter(x => x.status === 'חסר').length;
-        const rowsHtml = g.items.map(r => {
-          const badge = r.status === 'נוכח' ? 'bg-emerald-100 text-emerald-800'
-            : (r.status === 'איחור' ? 'bg-amber-100 text-amber-800'
-            : (r.status === 'רישום' ? 'bg-blue-100 text-blue-800' : 'bg-red-100 text-red-800'));
-          const safeNotes = String(r.notes || '').replace(/'/g, "\\'");
-          const safeStatus = String(r.status || '').replace(/'/g, "\\'");
-          const safeStudent = String(r.student || '').replace(/'/g, "\\'");
-          return `
-            <tr class="border-t border-slate-100">
-              <td class="p-2.5 font-bold">${r.student || ''}</td>
-              <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badge}">${r.status || ''}</span></td>
-              <td class="p-2.5 text-slate-500 text-xs">${r.notes || ''}</td>
-              <td class="p-2.5 text-left whitespace-nowrap">
-                <button type="button" onclick="editRecord(${r.rowIndex}, '${safeStatus}', '${safeNotes}', '${safeStudent}')" class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2 py-1 rounded-lg ml-1">ערוך</button>
-                <button type="button" onclick="deleteRecord(${r.rowIndex}, '${safeStudent}')" class="text-xs bg-red-50 hover:bg-red-100 text-red-700 font-bold px-2 py-1 rounded-lg">מחק</button>
-              </td>
-            </tr>
-          `;
-        }).join('');
-
-        return `
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="p-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-extrabold text-blue-950">שכבה ${g.grade || '-'}</span>
-                  <span class="text-xs bg-blue-100 text-blue-900 px-2 py-0.5 rounded-full font-bold">${g.activityType}</span>
-                  <span class="text-xs text-slate-500">${g.date} • ${g.time}</span>
-                </div>
-                <p class="text-xs text-slate-600 mt-1">מדריך: <b>${g.guide || 'לא צוין'}</b> | סה"כ: ${g.items.length}${g.activityType === 'רישום חניך' ? '' : ` (${pCount} נוכח, ${lCount} איחור, ${aCount} חסר)`}</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="deleteGroup(${idx})" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">מחק דיווח</button>
-                <button type="button" id="group-btn-${idx}" onclick="toggleGroupDetails(${idx})" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">הצג פירוט ▼</button>
-              </div>
-            </div>
-            <div id="group-details-${idx}" class="hidden bg-slate-50 border-t border-slate-200 p-3">
-              <table class="w-full text-sm text-right bg-white rounded-xl overflow-hidden border border-slate-200">
-                <thead class="bg-slate-100 text-slate-600 text-xs">
-                  <tr>
-                    <th class="p-2.5">חניך</th>
-                    <th class="p-2.5">סטטוס</th>
-                    <th class="p-2.5">הערות</th>
-                    <th class="p-2.5 text-left">פעולות</th>
-                  </tr>
-                </thead>
-                <tbody>${rowsHtml}</tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      }).join('');
+      const adminContainer = document.getElementById('dashboard-admin-groups');
+      if (adminActionRecords.length === 0) {
+        adminContainer.innerHTML = '<div class="bg-white p-4 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">אין פעולות רכז להצגה.</div>';
+      } else {
+        const adminGroups = groupRecords(adminActionRecords);
+        adminContainer.innerHTML = adminGroups.map((g, idx) => buildGroupCardHtml(g, `adm-${idx}`, true)).join('');
+      }
     }
 
     function sendWhatsAppReminder() {
