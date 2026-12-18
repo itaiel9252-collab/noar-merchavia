@@ -8,53 +8,65 @@
   <link rel="apple-touch-icon" href="logo.jpg">
   <link rel="icon" type="image/jpeg" href="logo.jpg">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <style>body { font-family: 'Heebo', sans-serif; }</style>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Heebo', sans-serif;
+      background: radial-gradient(circle at top right, #dbeafe 0%, #f1f5f9 45%, #e2e8f0 100%);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+    }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen">
+<body class="text-slate-800 min-h-screen">
 
   <!-- כניסה -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md border border-slate-200">
+    <div class="glass-card rounded-3xl shadow-2xl p-7 w-full max-w-md border border-white">
       <div class="text-center mb-6">
-        <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-32 mx-auto mb-3 rounded-xl">
-        <h1 class="text-2xl font-extrabold text-blue-950">נוער מרחביה</h1>
-        <p class="text-slate-500 text-sm mt-1">מערכת דיווח נוכחות</p>
+        <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-32 mx-auto mb-3 rounded-2xl shadow-md ring-2 ring-blue-100">
+        <h1 class="text-3xl font-black text-blue-950 tracking-tight">נוער מרחביה</h1>
+        <p class="text-slate-500 text-sm mt-1 font-medium">מערכת דיווח נוכחות</p>
       </div>
-      <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-4">
-        <button type="button" id="tab-guide" onclick="setRoleTab('guide')" class="py-2 rounded-lg text-sm font-bold bg-white text-blue-900 shadow">מדריך</button>
-        <button type="button" id="tab-admin" onclick="setRoleTab('admin')" class="py-2 rounded-lg text-sm font-bold text-slate-500">רכז נוער</button>
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl mb-4">
+        <button type="button" id="tab-guide" onclick="setRoleTab('guide')" class="py-2.5 rounded-xl text-sm font-extrabold bg-white text-blue-950 shadow-sm transition">מדריך</button>
+        <button type="button" id="tab-admin" onclick="setRoleTab('admin')" class="py-2.5 rounded-xl text-sm font-bold text-slate-600 transition">רכז נוער</button>
       </div>
-      <input type="password" id="pass-input" placeholder="סיסמה..." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center mb-3">
-      <p id="pass-err" class="text-red-600 text-sm text-center hidden mb-3 font-medium">סיסמה שגויה</p>
-      <button type="button" onclick="login()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-xl">כניסה</button>
+      <input type="password" id="pass-input" placeholder="סיסמה..." class="w-full px-4 py-3.5 rounded-2xl border border-slate-300 bg-white text-center mb-3 focus:ring-2 focus:ring-blue-600 focus:outline-none">
+      <p id="pass-err" class="text-red-600 text-sm text-center hidden mb-3 font-bold">סיסמה שגויה</p>
+      <button type="button" onclick="login()" class="w-full bg-gradient-to-l from-blue-950 to-blue-800 hover:brightness-110 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition active:scale-[0.99]">כניסה</button>
     </div>
   </div>
 
   <!-- אפליקציה -->
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
-    <header class="bg-blue-900 text-white sticky top-0 z-20 shadow">
-      <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+    <header class="bg-gradient-to-l from-blue-950 via-blue-900 to-indigo-900 text-white sticky top-0 z-20 shadow-lg border-b border-white/10">
+      <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div class="font-bold text-lg">נוער מרחביה</div>
-          <div id="role-label" class="text-xs text-blue-200"></div>
+          <div class="font-black text-lg tracking-tight">נוער מרחביה</div>
+          <div id="role-label" class="text-xs text-blue-200 font-medium"></div>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">לוח רכז</button>
-          <button type="button" id="btn-form" onclick="showTab('form')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">טופס דיווח</button>
-          <button type="button" id="btn-mine" onclick="showTab('mine')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-700 hover:bg-blue-600 font-bold">עריכת הדיווחים שלי</button>
-          <button type="button" onclick="logout()" class="px-3 py-1.5 rounded-lg text-sm bg-red-600 hover:bg-red-700 font-bold">יציאה</button>
+          <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-3.5 py-2 rounded-xl text-sm bg-white/15 hover:bg-white/25 font-bold transition">לוח רכז</button>
+          <button type="button" id="btn-form" onclick="showTab('form')" class="hidden px-3.5 py-2 rounded-xl text-sm bg-white/15 hover:bg-white/25 font-bold transition">טופס דיווח</button>
+          <button type="button" id="btn-mine" onclick="showTab('mine')" class="hidden px-3.5 py-2 rounded-xl text-sm bg-blue-600/80 hover:bg-blue-500 font-bold transition">עריכת הדיווחים שלי</button>
+          <button type="button" onclick="logout()" class="px-3.5 py-2 rounded-xl text-sm bg-rose-600 hover:bg-rose-500 font-bold shadow-sm transition">יציאה</button>
         </div>
       </div>
     </header>
 
-    <main class="flex-1 max-w-5xl w-full mx-auto p-4 space-y-5">
+    <main class="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-5 space-y-5">
 
       <!-- טופס דיווח -->
-      <section id="tab-view-form" class="hidden bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
-        <h2 class="text-xl font-extrabold text-blue-950">טופס דיווח נוכחות</h2>
+      <section id="tab-view-form" class="hidden glass-card rounded-3xl p-5 sm:p-6 border border-white shadow-lg space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-200/80 pb-3">
+          <h2 class="text-xl font-black text-blue-950">טופס דיווח נוכחות</h2>
+          <span class="text-xs font-bold bg-blue-50 text-blue-800 px-3 py-1 rounded-full border border-blue-200">דיווח מהיר</span>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <select id="activity-type" onchange="toggleOther()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+          <select id="activity-type" onchange="toggleOther()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-medium">
             <option value="השומר הצעיר">השומר הצעיר</option>
             <option value="פעילות החינוך הבלתי פורמלי">פעילות החינוך הבלתי פורמלי</option>
             <option value="קבלת שבת">קבלת שבת</option>
@@ -62,40 +74,40 @@
             <option value="טיול">טיול</option>
             <option value="אחר">אחר</option>
           </select>
-          <select id="grade-select" onchange="loadRoster()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+          <select id="grade-select" onchange="loadRoster()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-medium">
             <option value="">בחר שכבה...</option>
             <option value="ד'">ד'</option><option value="ה'">ה'</option><option value="ו'">ו'</option>
             <option value="ז'">ז'</option><option value="ח'">ח'</option><option value="ט'">ט'</option>
             <option value="י'">י'</option><option value='י"א'>י"א</option><option value='י"ב'>י"ב</option>
           </select>
-          <input type="text" id="guide-name" placeholder="שם המדריך" class="px-3 py-2.5 rounded-xl border border-slate-300">
-          <input type="date" id="activity-date" class="px-3 py-2.5 rounded-xl border border-slate-300">
+          <input type="text" id="guide-name" placeholder="שם המדריך" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white">
+          <input type="date" id="activity-date" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white">
         </div>
-        <input type="text" id="other-activity" placeholder="פרט סוג פעילות..." class="hidden w-full px-3 py-2.5 rounded-xl border border-blue-300 bg-blue-50">
+        <input type="text" id="other-activity" placeholder="פרט סוג פעילות..." class="hidden w-full px-3.5 py-2.5 rounded-xl border border-blue-300 bg-blue-50">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="flex gap-2">
-            <input type="text" id="add-reg" placeholder="חניך קבוע..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
-            <button type="button" onclick="addStudent(false)" class="bg-emerald-600 text-white font-bold px-3 rounded-xl text-sm">+ קבוע</button>
+            <input type="text" id="add-reg" placeholder="חניך קבוע..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm">
+            <button type="button" onclick="addStudent(false)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-4 rounded-xl text-sm shadow-sm transition">+ קבוע</button>
           </div>
           <div class="flex gap-2">
-            <input type="text" id="add-once" placeholder="חניך חד-פעמי..." class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-sm">
-            <button type="button" onclick="addStudent(true)" class="bg-amber-500 text-white font-bold px-3 rounded-xl text-sm">+ חד-פעמי</button>
+            <input type="text" id="add-once" placeholder="חניך חד-פעמי..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-sm">
+            <button type="button" onclick="addStudent(true)" class="bg-amber-500 hover:bg-amber-400 text-white font-extrabold px-4 rounded-xl text-sm shadow-sm transition">+ חד-פעמי</button>
           </div>
         </div>
-        <div id="students-box" class="space-y-2.5"></div>
-        <p id="form-msg" class="hidden text-center text-sm font-bold p-3 rounded-xl"></p>
-        <button type="button" onclick="sendReport()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-xl">שלח דיווח</button>
+        <div id="students-box" class="space-y-3"></div>
+        <p id="form-msg" class="hidden text-center text-sm font-bold p-3.5 rounded-2xl"></p>
+        <button type="button" onclick="sendReport()" class="w-full bg-gradient-to-l from-blue-950 to-blue-800 hover:brightness-110 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition active:scale-[0.99]">שלח דיווח</button>
       </section>
 
       <!-- עריכת הדיווחים שלי (מדריך) -->
       <section id="tab-view-mine" class="hidden space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-2xl font-extrabold text-blue-950">הדיווחים שלי</h2>
-          <button type="button" onclick="loadAll(true)" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-sm font-bold">רענן</button>
+          <h2 class="text-2xl font-black text-blue-950">הדיווחים שלי</h2>
+          <button type="button" onclick="loadAll(true)" class="px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold shadow-sm transition">רענן</button>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex gap-3 items-center">
-          <label class="text-sm font-bold">שם מדריך:</label>
-          <input type="text" id="mine-filter" oninput="renderMine()" placeholder="הזן את שמך..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
+        <div class="glass-card p-4 rounded-2xl border border-white shadow-sm flex gap-3 items-center">
+          <label class="text-sm font-extrabold text-blue-950">שם מדריך:</label>
+          <input type="text" id="mine-filter" oninput="renderMine()" placeholder="הזן את שמך..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">
         </div>
         <div id="mine-list" class="space-y-4"></div>
       </section>
@@ -103,48 +115,48 @@
       <!-- לוח רכז -->
       <section id="tab-view-dash" class="hidden space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-2xl font-extrabold text-blue-950">לוח בקרה לרכז</h2>
+          <h2 class="text-2xl font-black text-blue-950">לוח בקרה לרכז</h2>
           <div class="flex gap-2">
-            <button type="button" onclick="loadAll(true)" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-sm font-bold">רענן</button>
-            <button type="button" onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">ייצוא CSV</button>
+            <button type="button" onclick="loadAll(true)" class="px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold shadow-sm transition">רענן</button>
+            <button type="button" onclick="exportCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-sm transition">ייצוא CSV</button>
           </div>
         </div>
 
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-2">
-          <select id="admin-grade" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+        <div class="glass-card p-4 rounded-2xl border border-white shadow-sm flex flex-wrap gap-2">
+          <select id="admin-grade" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium">
             <option value="">שכבה...</option>
             <option value="ד'">ד'</option><option value="ה'">ה'</option><option value="ו'">ו'</option>
             <option value="ז'">ז'</option><option value="ח'">ח'</option><option value="ט'">ט'</option>
             <option value="י'">י'</option><option value='י"א'>י"א</option><option value='י"ב'>י"ב</option>
           </select>
-          <input type="text" id="admin-student" placeholder="שם חניך לרישום..." class="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
-          <button type="button" onclick="adminRegister(false)" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">+ קבוע</button>
-          <button type="button" onclick="adminRegister(true)" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-sm font-bold">+ חד-פעמי</button>
+          <input type="text" id="admin-student" placeholder="שם חניך לרישום..." class="flex-1 min-w-[160px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+          <button type="button" onclick="adminRegister(false)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition">+ קבוע</button>
+          <button type="button" onclick="adminRegister(true)" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-sm font-bold transition">+ חד-פעמי</button>
         </div>
 
         <!-- מונה יחיד: אחוז נוכחות כללי -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 max-w-xs">
-          <div class="text-sm text-slate-500">אחוז נוכחות כללי</div>
-          <div id="kpi-rate" class="text-4xl font-extrabold text-emerald-600 mt-1">0%</div>
+        <div class="glass-card p-5 rounded-3xl border border-white shadow-md max-w-xs">
+          <div class="text-sm text-slate-500 font-bold">אחוז נוכחות כללי</div>
+          <div id="kpi-rate" class="text-4xl font-black text-emerald-600 mt-1">0%</div>
         </div>
 
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-3">
-          <select id="f-grade" onchange="renderDash()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+        <div class="glass-card p-4 rounded-2xl border border-white shadow-sm flex flex-wrap gap-3">
+          <select id="f-grade" onchange="renderDash()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium">
             <option value="">כל השכבות</option>
             <option value="ד'">ד'</option><option value="ה'">ה'</option><option value="ו'">ו'</option>
             <option value="ז'">ז'</option><option value="ח'">ח'</option><option value="ט'">ט'</option>
             <option value="י'">י'</option><option value='י"א'>י"א</option><option value='י"ב'>י"ב</option>
           </select>
-          <input type="text" id="f-search" oninput="renderDash()" placeholder="חיפוש..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
+          <input type="text" id="f-search" oninput="renderDash()" placeholder="חיפוש..." class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">
         </div>
 
         <div class="space-y-4">
-          <h3 class="text-lg font-extrabold text-blue-950">דיווחי נוכחות</h3>
+          <h3 class="text-lg font-black text-blue-950">דיווחי נוכחות</h3>
           <div id="dash-att" class="space-y-4"></div>
         </div>
 
-        <div class="space-y-4 pt-4 border-t border-slate-200">
-          <h3 class="text-lg font-extrabold text-slate-700">פעולות רכז (רישום חניכים, מחיקה וכדומה)</h3>
+        <div class="space-y-4 pt-4 border-t border-slate-300/70">
+          <h3 class="text-lg font-black text-slate-700">פעולות רכז (רישום חניכים, מחיקה וכדומה)</h3>
           <div id="dash-adm" class="space-y-4"></div>
         </div>
       </section>
@@ -152,21 +164,21 @@
   </div>
 
   <!-- מודאל עריכה -->
-  <div id="edit-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-xl">
+  <div id="edit-modal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl border border-slate-200">
       <div class="flex justify-between items-center">
-        <h3 class="font-extrabold text-lg text-blue-950">עריכה: <span id="edit-name"></span></h3>
-        <button type="button" onclick="closeModal()" class="text-xl font-bold text-slate-400">&times;</button>
+        <h3 class="font-black text-lg text-blue-950">עריכה: <span id="edit-name"></span></h3>
+        <button type="button" onclick="closeModal()" class="text-2xl font-bold text-slate-400 hover:text-slate-600">&times;</button>
       </div>
       <div class="grid grid-cols-3 gap-2">
-        <button type="button" id="st-present" onclick="pickStatus('נוכח')" class="py-2 rounded-xl text-sm font-bold border">נוכח</button>
-        <button type="button" id="st-late" onclick="pickStatus('איחור')" class="py-2 rounded-xl text-sm font-bold border">איחור</button>
-        <button type="button" id="st-absent" onclick="pickStatus('חסר')" class="py-2 rounded-xl text-sm font-bold border">חסר</button>
+        <button type="button" id="st-present" onclick="pickStatus('נוכח')" class="py-2.5 rounded-xl text-sm font-extrabold border">נוכח</button>
+        <button type="button" id="st-late" onclick="pickStatus('איחור')" class="py-2.5 rounded-xl text-sm font-extrabold border">איחור</button>
+        <button type="button" id="st-absent" onclick="pickStatus('חסר')" class="py-2.5 rounded-xl text-sm font-extrabold border">חסר</button>
       </div>
-      <input type="text" id="edit-notes" placeholder="הערות..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+      <input type="text" id="edit-notes" placeholder="הערות..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
       <div class="flex gap-2">
-        <button type="button" onclick="saveEdit()" class="flex-1 bg-blue-900 text-white font-bold py-2.5 rounded-xl text-sm">שמור</button>
-        <button type="button" onclick="closeModal()" class="flex-1 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-sm">ביטול</button>
+        <button type="button" onclick="saveEdit()" class="flex-1 bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl text-sm transition">שמור</button>
+        <button type="button" onclick="closeModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm transition">ביטול</button>
       </div>
     </div>
   </div>
@@ -194,9 +206,9 @@
     }
 
     function statusSelectedStyle(st) {
-      if (st === 'נוכח') return 'background-color:#16a34a;color:#ffffff;border-color:#15803d;';
-      if (st === 'איחור') return 'background-color:#f59e0b;color:#ffffff;border-color:#d97706;';
-      return 'background-color:#dc2626;color:#ffffff;border-color:#b91c1c;';
+      if (st === 'נוכח') return 'background:linear-gradient(135deg,#16a34a,#15803d);color:#ffffff;border-color:#15803d;box-shadow:0 4px 12px rgba(22,163,74,.32);';
+      if (st === 'איחור') return 'background:linear-gradient(135deg,#f59e0b,#d97706);color:#ffffff;border-color:#d97706;box-shadow:0 4px 12px rgba(245,158,11,.32);';
+      return 'background:linear-gradient(135deg,#dc2626,#b91c1c);color:#ffffff;border-color:#b91c1c;box-shadow:0 4px 12px rgba(220,38,38,.32);';
     }
 
     function statusIdleStyle(st) {
@@ -208,8 +220,8 @@
     function setRoleTab(r) {
       roleTab = r;
       document.getElementById('pass-err').classList.add('hidden');
-      document.getElementById('tab-guide').className = r === 'guide' ? 'py-2 rounded-lg text-sm font-bold bg-white text-blue-900 shadow' : 'py-2 rounded-lg text-sm font-bold text-slate-500';
-      document.getElementById('tab-admin').className = r === 'admin' ? 'py-2 rounded-lg text-sm font-bold bg-white text-blue-900 shadow' : 'py-2 rounded-lg text-sm font-bold text-slate-500';
+      document.getElementById('tab-guide').className = r === 'guide' ? 'py-2.5 rounded-xl text-sm font-extrabold bg-white text-blue-950 shadow-sm transition' : 'py-2.5 rounded-xl text-sm font-bold text-slate-600 transition';
+      document.getElementById('tab-admin').className = r === 'admin' ? 'py-2.5 rounded-xl text-sm font-extrabold bg-white text-blue-950 shadow-sm transition' : 'py-2.5 rounded-xl text-sm font-bold text-slate-600 transition';
     }
 
     function login() {
@@ -274,14 +286,14 @@
     function renderRoster() {
       const box = document.getElementById('students-box');
       box.innerHTML = roster.map((s, i) => `
-        <div class="p-3.5 rounded-xl border ${s.oneTime ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'} flex flex-wrap items-center justify-between gap-2">
-          <div class="font-bold text-base">${s.name} <button type="button" onclick="roster.splice(${i},1);renderRoster()" class="text-xs text-red-500 mr-2">הסר</button></div>
-          <div class="flex flex-wrap gap-1.5">
+        <div class="p-4 rounded-2xl border ${s.oneTime ? 'border-amber-300 bg-amber-50/90' : 'border-slate-200/90 bg-white'} flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
+          <div class="font-extrabold text-base text-slate-900">${s.name} ${s.oneTime ? '<span class="text-[11px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-bold mr-1">חד-פעמי</span>' : ''} <button type="button" onclick="roster.splice(${i},1);renderRoster()" class="text-xs text-rose-600 hover:underline mr-2 font-bold">הסר</button></div>
+          <div class="flex flex-wrap items-center gap-1.5">
             ${['נוכח', 'איחור', 'חסר'].map(st => {
               const active = s.status === st;
-              return `<button type="button" onclick="roster[${i}].status='${st}';renderRoster()" style="${active ? statusSelectedStyle(st) : statusIdleStyle(st)}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition ${active ? 'shadow' : ''}">${st}</button>`;
+              return `<button type="button" onclick="roster[${i}].status='${st}';renderRoster()" style="${active ? statusSelectedStyle(st) : statusIdleStyle(st)}" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition active:scale-95">${st}</button>`;
             }).join('')}
-            <input type="text" value="${s.notes}" oninput="roster[${i}].notes=this.value" placeholder="הערה" class="px-2.5 py-1.5 rounded-lg border text-xs w-32 bg-white">
+            <input type="text" value="${s.notes}" oninput="roster[${i}].notes=this.value" placeholder="הערה" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-36 bg-slate-50 focus:bg-white">
           </div>
         </div>
       `).join('');
@@ -319,7 +331,7 @@
       renderRoster();
       const msg = document.getElementById('form-msg');
       msg.textContent = 'הדיווח נשלח!';
-      msg.className = 'text-center text-sm font-bold p-3 rounded-xl bg-emerald-100 text-emerald-800';
+      msg.className = 'text-center text-sm font-bold p-3.5 rounded-2xl bg-emerald-100 text-emerald-800';
       msg.classList.remove('hidden');
       setTimeout(() => loadAll(false), 1500);
     }
@@ -372,39 +384,39 @@
       const aRate = tot ? Math.round((a / tot) * 100) : 0;
 
       return `
-        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <div class="glass-card rounded-3xl border border-white overflow-hidden shadow-md">
           <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div class="flex flex-wrap gap-2 items-center">
-                <span class="font-extrabold text-blue-950 text-lg">שכבה ${g.grade}</span>
-                <span class="text-xs px-2.5 py-0.5 rounded-full font-bold ${adm ? 'bg-slate-200' : 'bg-blue-100 text-blue-900'}">${g.activityType}</span>
-                <span class="text-xs text-slate-500">${g.date} • ${g.time}</span>
+                <span class="font-black text-blue-950 text-lg">שכבה ${g.grade}</span>
+                <span class="text-xs px-3 py-1 rounded-full font-extrabold ${adm ? 'bg-slate-200 text-slate-800' : 'bg-blue-100 text-blue-900 border border-blue-200'}">${g.activityType}</span>
+                <span class="text-xs text-slate-500 font-medium">${g.date} • ${g.time}</span>
               </div>
               ${adm ? '' : `
-                <div class="text-sm text-slate-600 mt-1">מדריך: <b>${g.guide}</b></div>
-                <div class="flex gap-2 mt-2">
-                  <span class="text-xs bg-emerald-100 text-emerald-800 px-3 py-0.5 rounded-full font-bold">נוכחות: ${pRate}%</span>
-                  <span class="text-xs bg-red-100 text-red-800 px-3 py-0.5 rounded-full font-bold">חיסור: ${aRate}%</span>
+                <div class="text-sm text-slate-600 mt-1.5">מדריך: <b class="text-slate-900">${g.guide}</b></div>
+                <div class="flex gap-2 mt-2.5">
+                  <span style="${statusIdleStyle('נוכח')}" class="text-xs px-3 py-1 rounded-full font-extrabold border">נוכחות: ${pRate}%</span>
+                  <span style="${statusIdleStyle('חסר')}" class="text-xs px-3 py-1 rounded-full font-extrabold border">חיסור: ${aRate}%</span>
                 </div>
               `}
             </div>
             <div class="flex gap-2">
-              ${canDelete ? `<button type="button" onclick="delGroup('${id}')" class="px-3.5 py-2 rounded-xl bg-red-50 text-red-700 text-sm font-bold">מחק</button>` : ''}
-              <button type="button" id="det-btn-${id}" onclick="toggleDetails('${id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 text-sm font-bold">פירוט ▼</button>
+              ${canDelete ? `<button type="button" onclick="delGroup('${id}')" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-bold border border-rose-200 transition">מחק</button>` : ''}
+              <button type="button" id="det-btn-${id}" onclick="toggleDetails('${id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold border border-slate-200 transition">פירוט ▼</button>
             </div>
           </div>
-          <div id="det-${id}" class="hidden border-t border-slate-200 p-3.5 bg-slate-50 space-y-2">
+          <div id="det-${id}" class="hidden border-t border-slate-200/80 p-3.5 sm:p-4 bg-slate-50/90 space-y-2">
             ${g.items.map(r => `
-              <div class="bg-white p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-base">
-                <div>
-                  <b>${r.student}</b>
+              <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-base">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <b class="text-slate-900">${r.student}</b>
                   <span class="text-slate-400">—</span>
-                  <span style="color:${statusTextColor(r.status)};" class="font-extrabold">${r.status}</span>
-                  <span class="text-xs text-slate-500 mr-1">${r.notes || ''}</span>
+                  <span style="color:${statusTextColor(r.status)};" class="font-black">${r.status}</span>
+                  ${r.notes ? `<span class="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg mr-1">${r.notes}</span>` : ''}
                 </div>
                 <div class="flex gap-1.5">
-                  <button type="button" onclick="openEdit(${r.rowIndex},'${(r.status||'').replace(/'/g,"\\'")}','${(r.notes||'').replace(/'/g,"\\'")}','${(r.student||'').replace(/'/g,"\\'")}')" class="px-2.5 py-1 rounded bg-blue-50 text-blue-700 text-xs font-bold">ערוך</button>
-                  ${canDelete ? `<button type="button" onclick="delRow(${r.rowIndex})" class="px-2.5 py-1 rounded bg-red-50 text-red-700 text-xs font-bold">מחק</button>` : ''}
+                  <button type="button" onclick="openEdit(${r.rowIndex},'${(r.status||'').replace(/'/g,"\\'")}','${(r.notes||'').replace(/'/g,"\\'")}','${(r.student||'').replace(/'/g,"\\'")}')" class="px-3 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold border border-blue-200 transition">ערוך</button>
+                  ${canDelete ? `<button type="button" onclick="delRow(${r.rowIndex})" class="px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition">מחק</button>` : ''}
                 </div>
               </div>
             `).join('')}
@@ -419,7 +431,7 @@
       groupsMap = {};
       document.getElementById('mine-list').innerHTML = list.length
         ? groupByReport(list).map((g, i) => cardHtml(g, 'm' + i, false)).join('')
-        : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים להצגה.</div>';
+        : '<div class="glass-card p-6 rounded-3xl text-center text-slate-400 text-sm">אין דיווחים להצגה.</div>';
     }
 
     function renderDash() {
@@ -432,8 +444,8 @@
       document.getElementById('kpi-rate').textContent = (att.length ? Math.round((p / att.length) * 100) : 0) + '%';
 
       groupsMap = {};
-      document.getElementById('dash-att').innerHTML = att.length ? groupByReport(att).map((g, i) => cardHtml(g, 'a' + i, true)).join('') : '<div class="bg-white p-5 rounded-2xl text-center text-slate-400 text-sm">אין דיווחי נוכחות.</div>';
-      document.getElementById('dash-adm').innerHTML = adm.length ? groupByReport(adm).map((g, i) => cardHtml(g, 'd' + i, true)).join('') : '<div class="bg-white p-5 rounded-2xl text-center text-slate-400 text-sm">אין פעולות רכז.</div>';
+      document.getElementById('dash-att').innerHTML = att.length ? groupByReport(att).map((g, i) => cardHtml(g, 'a' + i, true)).join('') : '<div class="glass-card p-5 rounded-3xl text-center text-slate-400 text-sm">אין דיווחי נוכחות.</div>';
+      document.getElementById('dash-adm').innerHTML = adm.length ? groupByReport(adm).map((g, i) => cardHtml(g, 'd' + i, true)).join('') : '<div class="glass-card p-5 rounded-3xl text-center text-slate-400 text-sm">אין פעולות רכז.</div>';
     }
 
     function openEdit(rowIndex, status, notes, name) {
@@ -451,7 +463,7 @@
         const id = x === 'נוכח' ? 'st-present' : (x === 'איחור' ? 'st-late' : 'st-absent');
         const btn = document.getElementById(id);
         const active = x === st;
-        btn.className = 'py-2 rounded-xl text-sm font-bold border transition ' + (active ? 'shadow' : '');
+        btn.className = 'py-2.5 rounded-xl text-sm font-extrabold border transition active:scale-95';
         btn.setAttribute('style', active ? statusSelectedStyle(x) : statusIdleStyle(x));
       });
     }
