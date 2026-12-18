@@ -40,26 +40,26 @@
 
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
     <header class="header-solid relative text-white sticky top-0 z-30 shadow-md">
-      <div class="relative z-10 max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <img src="logo.jpg" alt="" onerror="this.style.display='none'" class="h-12 w-auto bg-white rounded-lg p-1 shrink-0 logo-trim-right">
+      <div class="relative z-10 max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <img src="logo.jpg" alt="" onerror="this.style.display='none'" class="h-14 w-auto bg-white rounded-lg p-1 shrink-0 logo-trim-right">
           <div class="leading-tight min-w-0">
-            <div class="font-extrabold text-lg sm:text-xl whitespace-nowrap">נוער מרחביה</div>
-            <div id="role-label" class="text-xs sm:text-sm text-blue-200 whitespace-nowrap"></div>
+            <div class="font-extrabold text-xl sm:text-2xl whitespace-nowrap">נוער מרחביה</div>
+            <div id="role-label" class="text-sm text-blue-200 whitespace-nowrap"></div>
           </div>
         </div>
-        <button type="button" onclick="logout()" class="px-4 py-2 rounded-lg text-xs sm:text-sm bg-red-600 hover:bg-red-700 font-bold whitespace-nowrap shrink-0">יציאה</button>
+        <button type="button" onclick="logout()" class="px-4 py-2.5 rounded-lg text-sm bg-red-600 hover:bg-red-700 font-bold whitespace-nowrap shrink-0">יציאה</button>
       </div>
       <div class="relative z-10 border-t border-white/15 bg-[#172554]">
-        <nav class="max-w-6xl mx-auto px-4 py-2.5 flex flex-nowrap items-center gap-2.5 overflow-x-auto no-scrollbar">
-          <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">לוח בקרה</button>
-          <button type="button" id="btn-grades" onclick="showTab('grades')" class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">שכבות</button>
-          <button type="button" id="btn-kids" onclick="showTab('kids')" class="hidden relative px-3.5 py-2 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">
+        <nav class="max-w-6xl mx-auto px-4 py-3 flex flex-nowrap items-center gap-2.5 overflow-x-auto no-scrollbar">
+          <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-4 py-2.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">לוח בקרה</button>
+          <button type="button" id="btn-grades" onclick="showTab('grades')" class="hidden px-4 py-2.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">שכבות</button>
+          <button type="button" id="btn-kids" onclick="showTab('kids')" class="hidden relative px-4 py-2.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">
             חניכים
             <span id="kids-badge" class="hidden absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[11px] leading-[18px] text-center font-extrabold">!</span>
           </button>
-          <button type="button" id="btn-form" onclick="showTab('form')" class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">טופס דיווח</button>
-          <button type="button" id="btn-mine" onclick="showTab('mine')" class="hidden px-3.5 py-2 rounded-lg text-xs sm:text-sm bg-blue-700 hover:bg-blue-600 font-bold whitespace-nowrap shrink-0">הדיווחים שלי</button>
+          <button type="button" id="btn-form" onclick="showTab('form')" class="hidden px-4 py-2.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">טופס דיווח</button>
+          <button type="button" id="btn-mine" onclick="showTab('mine')" class="hidden px-4 py-2.5 rounded-lg text-sm bg-blue-700 hover:bg-blue-600 font-bold whitespace-nowrap shrink-0">הדיווחים שלי</button>
         </nav>
       </div>
     </header>
@@ -229,11 +229,34 @@
     let role = null, currentAdminName = '', currentAdminPass = '', roster = [], records = [], groupsMap = {};
     let editRow = null, editStatus = 'נוכח', isSubmitting = false, alertsOnly = false;
 
-    const todayISO = () => new Date().toISOString().split('T')[0];
+    const todayISO = () => {
+      const n = new Date();
+      return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+    };
     const toISO = d => { if (!d || !d.includes('/')) return d || ''; const [dd, mm, yy] = d.split('/'); return `${yy}-${mm.padStart(2,'0')}-${dd.padStart(2,'0')}`; };
-    document.getElementById('activity-date').max = todayISO();
-    document.getElementById('activity-date').value = todayISO();
-    document.getElementById('f-month').value = todayISO().slice(0, 7);
+    let lastKnownToday = todayISO();
+    function syncTodayDate(forceDate) {
+      const nowISO = todayISO();
+      const dateEl = document.getElementById('activity-date');
+      const monthEl = document.getElementById('f-month');
+      dateEl.max = nowISO;
+      if (forceDate || !dateEl.value || dateEl.value === lastKnownToday) dateEl.value = nowISO;
+      if (!monthEl.value || monthEl.value === lastKnownToday.slice(0, 7)) monthEl.value = nowISO.slice(0, 7);
+      lastKnownToday = nowISO;
+    }
+    syncTodayDate(true);
+    setInterval(() => {
+      if (todayISO() !== lastKnownToday) {
+        syncTodayDate(true);
+        if (role === 'admin') renderDash();
+      }
+    }, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && todayISO() !== lastKnownToday) {
+        syncTodayDate(true);
+        if (role === 'admin') renderDash();
+      }
+    });
 
     const savedGuide = localStorage.getItem(GUIDE_NAME_KEY) || '';
     if (savedGuide) {
@@ -305,13 +328,13 @@
         document.getElementById('grade-select').value = d.grade || '';
         const deviceGuide = localStorage.getItem(GUIDE_NAME_KEY) || '';
         document.getElementById('guide-name').value = role === 'admin' ? (currentAdminName || d.guide || '') : (deviceGuide || d.guide || '');
-        if (d.date) document.getElementById('activity-date').value = d.date;
+        document.getElementById('activity-date').value = todayISO();
         document.getElementById('other-activity').value = d.other || '';
         if (Array.isArray(d.roster) && d.roster.length) { roster = d.roster; renderRoster(); return true; }
       } catch {}
       return false;
     }
-    function clearDraft() { localStorage.removeItem(DRAFT_KEY); roster = []; renderRoster(); }
+    function clearDraft() { localStorage.removeItem(DRAFT_KEY); roster = []; renderRoster(); syncTodayDate(true); }
 
     function getMissing3WeeksList() {
       const att = records.filter(r => !isAdminAction(r) && !isPendingNew(r));
@@ -367,6 +390,7 @@
         } else if (localStorage.getItem(GUIDE_NAME_KEY)) {
           document.getElementById('guide-name').value = localStorage.getItem(GUIDE_NAME_KEY);
         }
+        syncTodayDate(true);
         showTab(role === 'admin' ? 'dash' : 'form');
         loadAll(true).then(() => { restoreDraft(); });
       } catch {
@@ -379,6 +403,7 @@
 
     function logout() { role = null; currentAdminName = ''; currentAdminPass = ''; document.getElementById('app-screen').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); }
     function showTab(t) {
+      syncTodayDate(false);
       ['form','mine','grades','kids','dash'].forEach(x => document.getElementById('tab-view-' + x).classList.toggle('hidden', x !== t));
       if (t === 'kids') {
         localStorage.setItem(SEEN_ALERTS_KEY, getKidsAlertFingerprint());
@@ -425,7 +450,7 @@
       const inp = document.getElementById(isNew ? 'add-once' : 'add-reg');
       const name = inp.value.trim(); if (!name) return;
       const g = document.getElementById('grade-select').value;
-    }  if (!isNew && g) {
+      if (!isNew && g) {
         const custom = getCustomRoster();
         custom[g] = custom[g] || { added: [], removed: [] };
         custom[g].removed = custom[g].removed.filter(x => x !== name);
@@ -838,7 +863,7 @@
       pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pdf.internal.pageSize.getWidth(), canvas.height * (pdf.internal.pageSize.getWidth() / canvas.width));
       const blob = pdf.output('blob'), file = new File([blob], 'noar-report.pdf', { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: 'דוח נוכחות' }).catch(() => {});
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'noar-report.pdf'; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'noa}r-report.pdf'; a.click();
     }
 
     async function exportPdfSummary() {
