@@ -8,14 +8,13 @@
   <link rel="apple-touch-icon" href="logo.jpg">
   <link rel="icon" type="image/jpeg" href="logo.jpg">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Heebo', sans-serif; }
-  </style>
+  <style>body{font-family:'Heebo',sans-serif}</style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
-  <!-- כניסה -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-8 w-full max-w-md border border-slate-200/80">
       <div class="text-center mb-6">
@@ -24,16 +23,15 @@
         <p class="text-slate-500 text-sm mt-1">מערכת דיווח נוכחות</p>
       </div>
       <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-4">
-        <button type="button" id="tab-guide" onclick="setRoleTab('guide')" class="py-2 rounded-lg text-sm font-bold bg-white text-blue-900 shadow transition">מדריך</button>
-        <button type="button" id="tab-admin" onclick="setRoleTab('admin')" class="py-2 rounded-lg text-sm font-bold text-slate-500 transition">רכז נוער</button>
+        <button type="button" id="tab-guide" onclick="setRoleTab('guide')" class="py-2 rounded-lg text-sm font-bold bg-white text-blue-900 shadow">מדריך</button>
+        <button type="button" id="tab-admin" onclick="setRoleTab('admin')" class="py-2 rounded-lg text-sm font-bold text-slate-500">רכז נוער</button>
       </div>
       <input type="password" id="pass-input" placeholder="סיסמה..." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center mb-3 focus:ring-2 focus:ring-blue-600 focus:outline-none">
       <p id="pass-err" class="text-red-600 text-sm text-center hidden mb-3 font-medium">סיסמה שגויה</p>
-      <button type="button" onclick="login()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-xl shadow-md transition">כניסה</button>
+      <button type="button" onclick="login()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 rounded-xl shadow-md">כניסה</button>
     </div>
   </div>
 
-  <!-- אפליקציה -->
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
     <header class="bg-blue-900 text-white sticky top-0 z-20 shadow-md">
       <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
@@ -42,17 +40,16 @@
           <div id="role-label" class="text-xs text-blue-200"></div>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold transition">לוח רכז</button>
-          <button type="button" id="btn-form" onclick="showTab('form')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold transition">טופס דיווח</button>
-          <button type="button" id="btn-mine" onclick="showTab('mine')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-700 hover:bg-blue-600 font-bold transition">עריכת הדיווחים שלי</button>
-          <button type="button" onclick="logout()" class="px-3 py-1.5 rounded-lg text-sm bg-red-600 hover:bg-red-700 font-bold transition">יציאה</button>
+          <button type="button" id="btn-dash" onclick="showTab('dash')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">לוח רכז</button>
+          <button type="button" id="btn-kids" onclick="showTab('kids')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">חניכים</button>
+          <button type="button" id="btn-form" onclick="showTab('form')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold">טופס דיווח</button>
+          <button type="button" id="btn-mine" onclick="showTab('mine')" class="hidden px-3 py-1.5 rounded-lg text-sm bg-blue-700 hover:bg-blue-600 font-bold">הדיווחים שלי</button>
+          <button type="button" onclick="logout()" class="px-3 py-1.5 rounded-lg text-sm bg-red-600 hover:bg-red-700 font-bold">יציאה</button>
         </div>
       </div>
     </header>
 
     <main class="flex-1 max-w-5xl w-full mx-auto p-4 space-y-5">
-
-      <!-- טופס דיווח -->
       <section id="tab-view-form" class="hidden bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
         <h2 class="text-xl font-extrabold text-blue-950">טופס דיווח נוכחות</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -74,63 +71,81 @@
           <input type="date" id="activity-date" class="px-3 py-2.5 rounded-xl border border-slate-300">
         </div>
         <input type="text" id="other-activity" placeholder="פרט סוג פעילות..." class="hidden w-full px-3 py-2.5 rounded-xl border border-blue-300 bg-blue-50">
+        <div class="flex flex-wrap gap-2">
+          <input type="text" id="roster-search" oninput="renderRoster()" placeholder="חיפוש חניך..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
+          <button type="button" onclick="setAllRoster('נוכח')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">כולם הגיעו</button>
+          <button type="button" onclick="setAllRoster('חסר')" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm font-bold">נקה הכל</button>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="flex gap-2">
             <input type="text" id="add-reg" placeholder="חניך קבוע..." class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
-            <button type="button" onclick="addStudent(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 rounded-xl text-sm transition">+ קבוע</button>
+            <button type="button" onclick="addStudent(false)" class="bg-emerald-600 text-white font-bold px-3.5 rounded-xl text-sm">+ קבוע</button>
           </div>
           <div class="flex gap-2">
-            <input type="text" id="add-once" placeholder="חניך חד-פעמי..." class="flex-1 px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-sm">
-            <button type="button" onclick="addStudent(true)" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3.5 rounded-xl text-sm transition">+ חד-פעמי</button>
+            <input type="text" id="add-once" placeholder="חניך חדש (לאישור רכז)..." class="flex-1 px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-sm">
+            <button type="button" onclick="addStudent(true)" class="bg-amber-500 text-white font-bold px-3.5 rounded-xl text-sm">+ חדש</button>
           </div>
         </div>
         <div id="students-box" class="space-y-2.5"></div>
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+          <label class="flex items-center gap-2 text-sm font-bold"><input type="checkbox" id="sp-check" onchange="toggleSpecial()"> קרה משהו מיוחד?</label>
+          <div id="sp-box" class="hidden space-y-2">
+            <textarea id="sp-text" placeholder="פרט בקצרה..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></textarea>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="sp-follow"> חשוב שהרכז ייעקב אחרי זה</label>
+          </div>
+        </div>
         <p id="form-msg" class="hidden text-center text-sm font-bold p-3 rounded-xl"></p>
-        <button type="button" id="send-btn" onclick="sendReport()" class="w-full bg-blue-900 hover:bg-blue-800 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl shadow-md transition">שלח דיווח</button>
+        <button type="button" id="send-btn" onclick="sendReport()" class="w-full bg-blue-900 hover:bg-blue-800 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl shadow-md">שלח דיווח</button>
       </section>
 
-      <!-- עריכת הדיווחים שלי (מדריך) -->
       <section id="tab-view-mine" class="hidden space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-2xl font-extrabold text-blue-950">הדיווחים שלי</h2>
-          <button type="button" onclick="loadAll(true)" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold transition">רענן</button>
+          <button type="button" onclick="loadAll(true)" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-sm font-bold">רענן</button>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex gap-3 items-center">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex gap-3 items-center">
           <label class="text-sm font-bold">שם מדריך:</label>
-          <input type="text" id="mine-filter" oninput="renderMine()" placeholder="הזן את שמך..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
+          <input type="text" id="mine-filter" oninput="renderMine()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
         <div id="mine-list" class="space-y-3.5"></div>
       </section>
 
-      <!-- לוח רכז -->
-      <section id="tab-view-dash" class="hidden space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-2xl font-extrabold text-blue-950">לוח בקרה לרכז</h2>
-          <div class="flex gap-2">
-            <button type="button" onclick="loadAll(true)" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold transition">רענן</button>
-            <button type="button" onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">ייצוא CSV</button>
-          </div>
-        </div>
-
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-2">
-          <select id="admin-grade" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
-            <option value="">שכבה...</option>
+      <section id="tab-view-kids" class="hidden space-y-4">
+        <h2 class="text-2xl font-extrabold text-blue-950">מעקב חניכים</h2>
+        <div id="kids-alerts"></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-3">
+          <select id="k-grade" onchange="renderKidsTab()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+            <option value="">כל השכבות</option>
             <option value="ד'">ד'</option><option value="ה'">ה'</option><option value="ו'">ו'</option>
             <option value="ז'">ז'</option><option value="ח'">ח'</option><option value="ט'">ט'</option>
             <option value="י'">י'</option><option value='י"א'>י"א</option><option value='י"ב'>י"ב</option>
           </select>
-          <input type="text" id="admin-student" placeholder="שם חניך לרישום..." class="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
-          <button type="button" id="adm-reg-btn" onclick="adminRegister(false)" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-bold transition">+ קבוע</button>
-          <button type="button" id="adm-once-btn" onclick="adminRegister(true)" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-sm font-bold transition">+ חד-פעמי</button>
+          <input type="text" id="k-search" oninput="renderKidsTab()" placeholder="חיפוש חניך..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
+        <div id="kids-list" class="bg-white rounded-2xl border border-slate-200 divide-y"></div>
+      </section>
 
-        <!-- מונה יחיד: אחוז נוכחות כללי -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm max-w-xs">
-          <div class="text-sm text-slate-500 font-medium">אחוז נוכחות כללי</div>
-          <div id="kpi-rate" class="text-4xl font-extrabold text-emerald-600 mt-1">0%</div>
+      <section id="tab-view-dash" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-2xl font-extrabold text-blue-950">לוח בקרה לרכז</h2>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="loadAll(true)" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-sm font-bold">רענן</button>
+            <button type="button" onclick="exportPdfSummary()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">PDF מסכם</button>
+            <button type="button" onclick="exportMatrixCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">CSV מטריצה</button>
+          </div>
         </div>
-
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-3">
+        <div id="alerts-box" class="space-y-2"></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">נוכחות כללית</div><div id="kpi-rate" class="text-3xl font-extrabold text-emerald-600">0%</div></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">דיווחים</div><div id="kpi-count" class="text-3xl font-extrabold text-blue-950">0</div></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">חניכים ייחודיים</div><div id="kpi-uniq" class="text-3xl font-extrabold text-indigo-700">0</div></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">אירועים מיוחדים</div><div id="kpi-sp" class="text-3xl font-extrabold text-amber-600">0</div></div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-3">
+          <select id="f-range" onchange="renderDash()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+            <option value="all">הכל</option><option value="month">חודש</option><option value="year">שנת פעילות</option>
+          </select>
+          <input type="month" id="f-month" onchange="renderDash()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
           <select id="f-grade" onchange="renderDash()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
             <option value="">כל השכבות</option>
             <option value="ד'">ד'</option><option value="ה'">ה'</option><option value="ו'">ו'</option>
@@ -139,423 +154,354 @@
           </select>
           <input type="text" id="f-search" oninput="renderDash()" placeholder="חיפוש..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
-
-        <div class="space-y-3.5">
-          <h3 class="text-lg font-extrabold text-blue-950">דיווחי נוכחות</h3>
-          <div id="dash-att" class="space-y-3.5"></div>
-        </div>
-
-        <div class="space-y-3.5 pt-4 border-t border-slate-200">
-          <h3 class="text-lg font-extrabold text-slate-700">פעולות רכז (רישום חניכים, מחיקה וכדומה)</h3>
-          <div id="dash-adm" class="space-y-3.5"></div>
-        </div>
+        <div id="stats-bars" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        <div id="dash-att" class="space-y-3.5"></div>
+        <div id="dash-adm" class="space-y-3.5 pt-4 border-t"></div>
       </section>
     </main>
   </div>
 
-  <!-- מודאל עריכה -->
   <div id="edit-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-xl border border-slate-200">
-      <div class="flex items-center justify-between">
-        <h3 class="font-extrabold text-lg text-blue-950">עריכה: <span id="edit-name"></span></h3>
-        <button type="button" onclick="closeModal()" class="text-xl font-bold text-slate-400 hover:text-slate-600">&times;</button>
-      </div>
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-xl">
+      <h3 class="font-extrabold text-lg text-blue-950">עריכה: <span id="edit-name"></span></h3>
       <div class="grid grid-cols-3 gap-2">
-        <button type="button" id="st-present" onclick="pickStatus('נוכח')" class="py-2 rounded-xl text-sm font-bold border transition">נוכח</button>
-        <button type="button" id="st-late" onclick="pickStatus('איחור')" class="py-2 rounded-xl text-sm font-bold border transition">איחור</button>
-        <button type="button" id="st-absent" onclick="pickStatus('חסר')" class="py-2 rounded-xl text-sm font-bold border transition">חסר</button>
+        <button type="button" id="st-present" onclick="pickStatus('נוכח')" class="py-2 rounded-xl text-sm font-bold border">נוכח</button>
+        <button type="button" id="st-late" onclick="pickStatus('איחור')" class="py-2 rounded-xl text-sm font-bold border">איחור</button>
+        <button type="button" id="st-absent" onclick="pickStatus('חסר')" class="py-2 rounded-xl text-sm font-bold border">חסר</button>
       </div>
       <input type="text" id="edit-notes" placeholder="הערות..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
       <div class="flex gap-2">
-        <button type="button" id="save-edit-btn" onclick="saveEdit()" class="flex-1 bg-blue-900 hover:bg-blue-800 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-sm transition">שמור</button>
-        <button type="button" onclick="closeModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm transition">ביטול</button>
+        <button type="button" id="save-edit-btn" onclick="saveEdit()" class="flex-1 bg-blue-900 text-white font-bold py-2.5 rounded-xl text-sm">שמור</button>
+        <button type="button" onclick="closeModal()" class="flex-1 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-sm">ביטול</button>
       </div>
     </div>
   </div>
 
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwNCozGwgo3Wqztgc3lSLrz5m75SfQHh3rOnD7ep9s3Y1lqhUVLQMZKbUjT3oxgaaxJVQ/exec';
-    const GUIDE_PASS = '1234';
-    const ADMIN_PASS = 'admin2026';
-
+    const GUIDE_PASS = '1234', ADMIN_PASS = 'admin2026';
     let roleTab = 'guide', role = null, roster = [], records = [], groupsMap = {};
-    let editRow = null, editStatus = 'נוכח';
-    let isSubmitting = false;
+    let editRow = null, editStatus = 'נוכח', isSubmitting = false;
 
-    document.getElementById('activity-date').valueAsDate = new Date();
+    const todayISO = () => new Date().toISOString().split('T')[0];
+    const toISO = d => { if (!d || !d.includes('/')) return d || ''; const [dd, mm, yy] = d.split('/'); return `${yy}-${mm.padStart(2,'0')}-${dd.padStart(2,'0')}`; };
+    document.getElementById('activity-date').max = todayISO();
+    document.getElementById('activity-date').value = todayISO();
+    document.getElementById('f-month').value = todayISO().slice(0, 7);
     const savedGuide = localStorage.getItem('noar_guide') || '';
-    if (savedGuide) {
-      document.getElementById('guide-name').value = savedGuide;
-      document.getElementById('mine-filter').value = savedGuide;
-    }
+    if (savedGuide) { document.getElementById('guide-name').value = savedGuide; document.getElementById('mine-filter').value = savedGuide; }
 
-    function escapeHtml(v) {
-      return String(v ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function statusBtnClass(st, active) {
-      const base = 'px-3.5 py-1.5 rounded-lg text-xs font-bold border transition ';
-      if (!active) return base + 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50';
-      if (st === 'נוכח') return base + 'bg-emerald-600 text-white border-emerald-600 shadow-sm';
-      if (st === 'איחור') return base + 'bg-amber-500 text-white border-amber-500 shadow-sm';
-      return base + 'bg-red-600 text-white border-red-600 shadow-sm';
-    }
-
-    function statusBadgeClass(st) {
-      const base = 'text-xs px-2.5 py-0.5 rounded-full font-bold border inline-flex items-center ';
-      if (st === 'נוכח') return base + 'bg-emerald-100 text-emerald-800 border-emerald-200';
-      if (st === 'איחור') return base + 'bg-amber-100 text-amber-800 border-amber-200';
-      if (st === 'רישום') return base + 'bg-blue-100 text-blue-800 border-blue-200';
-      return base + 'bg-red-100 text-red-800 border-red-200';
-    }
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const isAdminAction = r => r.activityType === 'רישום חניך' || r.status === 'רישום' || r.status === 'מחיקה';
+    const isPendingNew = r => String(r.notes || '').includes('[ממתין לאישור]');
+    const isFollowUp = r => String(r.notes || '').includes('[מעקב]') && !String(r.notes || '').includes('[טופל]');
 
     function setRoleTab(r) {
       roleTab = r;
       document.getElementById('pass-err').classList.add('hidden');
-      document.getElementById('tab-guide').className = r === 'guide' ? 'py-2 rounded-lg text-sm font-bold bg-white text-blue-900 shadow transition' : 'py-2 rounded-lg text-sm font-bold text-slate-500 transition';
-      document.getElementById('tab-admin').className = r === 'admin' ? 'py-2 rounded-lg text-sm font-bold bg-white text-blue-900 shadow transition' : 'py-2 rounded-lg text-sm font-bold text-slate-500 transition';
+      document.getElementById('tab-guide').className = r === 'guide' ? 'py-2 rounded-lg text-sm font-bold bg-white text-blue-900 shadow' : 'py-2 rounded-lg text-sm font-bold text-slate-500';
+      document.getElementById('tab-admin').className = r === 'admin' ? 'py-2 rounded-lg text-sm font-bold bg-white text-blue-900 shadow' : 'py-2 rounded-lg text-sm font-bold text-slate-500';
     }
-
     function login() {
       const p = document.getElementById('pass-input').value.trim();
       if (roleTab === 'guide' && p === GUIDE_PASS) role = 'guide';
       else if (roleTab === 'admin' && p === ADMIN_PASS) role = 'admin';
-      else { document.getElementById('pass-err').classList.remove('hidden'); return; }
+      else return document.getElementById('pass-err').classList.remove('hidden');
       document.getElementById('pass-input').value = '';
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
       document.getElementById('role-label').textContent = role === 'admin' ? 'רכז נוער' : 'מדריך';
-      document.getElementById('btn-dash').classList.toggle('hidden', role !== 'admin');
-      document.getElementById('btn-form').classList.toggle('hidden', role !== 'guide');
-      document.getElementById('btn-mine').classList.toggle('hidden', role !== 'guide');
+      ['dash','kids'].forEach(t => document.getElementById('btn-' + t).classList.toggle('hidden', role !== 'admin'));
+      ['form','mine'].forEach(t => document.getElementById('btn-' + t).classList.toggle('hidden', role !== 'guide'));
       showTab(role === 'admin' ? 'dash' : 'form');
       loadAll(true);
     }
-
-    function logout() {
-      role = null;
-      document.getElementById('app-screen').classList.add('hidden');
-      document.getElementById('login-screen').classList.remove('hidden');
-    }
-
+    function logout() { role = null; document.getElementById('app-screen').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); }
     function showTab(t) {
-      ['form', 'mine', 'dash'].forEach(x => document.getElementById('tab-view-' + x).classList.toggle('hidden', x !== t));
+      ['form','mine','kids','dash'].forEach(x => document.getElementById('tab-view-' + x).classList.toggle('hidden', x !== t));
       if (t === 'mine') renderMine();
+      if (t === 'kids') renderKidsTab();
       if (t === 'dash') renderDash();
     }
-
-    function toggleOther() {
-      document.getElementById('other-activity').classList.toggle('hidden', document.getElementById('activity-type').value !== 'אחר');
-    }
+    function toggleOther() { document.getElementById('other-activity').classList.toggle('hidden', document.getElementById('activity-type').value !== 'אחר'); }
+    function toggleSpecial() { document.getElementById('sp-box').classList.toggle('hidden', !document.getElementById('sp-check').checked); }
 
     async function loadAll(forceRender) {
       try {
         const res = await fetch(SCRIPT_URL + '?t=' + Date.now());
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok) return;
         const data = await res.json();
-        if (!Array.isArray(data)) throw new Error('Invalid response');
+        if (!Array.isArray(data)) return;
         records = data;
         if (forceRender) {
-          if (role === 'admin') renderDash();
+          if (role === 'admin') { renderDash(); renderKidsTab(); }
           else renderMine();
         }
-      } catch (e) {
-        console.error('loadAll error:', e);
-      }
+      } catch (e) {}
     }
 
     function loadRoster() {
       const g = document.getElementById('grade-select').value;
-      const names = [...new Set(
-        records
-          .filter(r => r.grade === g && r.student && r.status !== 'מחיקה' && !String(r.notes || '').includes('[חד-פעמי]'))
-          .map(r => String(r.student).trim())
-      )].sort((a, b) => a.localeCompare(b, 'he'));
-      roster = names.map(name => ({ name, status: 'נוכח', notes: '', oneTime: false }));
+      const names = [...new Set(records.filter(r => r.grade === g && r.student && r.status !== 'מחיקה' && !String(r.notes || '').includes('[חד-פעמי]') && !isPendingNew(r)).map(r => String(r.student).trim()))].sort((a,b) => a.localeCompare(b,'he'));
+      roster = names.map(name => ({ name, status: 'נוכח', notes: '', isNew: false }));
       renderRoster();
     }
-
-    function addStudent(oneTime) {
-      const inp = document.getElementById(oneTime ? 'add-once' : 'add-reg');
-      const name = inp.value.trim();
-      if (!name) return;
-      roster.push({ name, status: 'נוכח', notes: '', oneTime });
-      inp.value = '';
-      renderRoster();
+    function addStudent(isNew) {
+      const inp = document.getElementById(isNew ? 'add-once' : 'add-reg');
+      const name = inp.value.trim(); if (!name) return;
+      roster.push({ name, status: 'נוכח', notes: '', isNew });
+      inp.value = ''; renderRoster();
     }
-
+    function setAllRoster(st) { roster.forEach(s => s.status = st); renderRoster(); }
     function renderRoster() {
-      const box = document.getElementById('students-box');
-      box.innerHTML = roster.map((s, i) => `
-        <div class="p-3.5 rounded-xl border ${s.oneTime ? 'border-amber-300 bg-amber-50/80' : 'border-slate-200 bg-slate-50/80'} flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
-          <div class="font-bold text-slate-900">${escapeHtml(s.name)} ${s.oneTime ? '<span class="text-[11px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-bold mr-1">חד-פעמי</span>' : ''} <button type="button" onclick="roster.splice(${i},1);renderRoster()" class="text-xs text-red-500 hover:underline mr-2">הסר</button></div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            ${['נוכח', 'איחור', 'חסר'].map(st => `
-              <button type="button" onclick="roster[${i}].status='${st}';renderRoster()" class="${statusBtnClass(st, s.status === st)}">${st}</button>
-            `).join('')}
-            <input type="text" value="${escapeHtml(s.notes)}" oninput="roster[${i}].notes=this.value" placeholder="הערה" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs w-32 bg-white">
+      const q = (document.getElementById('roster-search').value || '').trim().toLowerCase();
+      document.getElementById('students-box').innerHTML = roster.map((s, i) => ({s,i})).filter(({s}) => !q || s.name.toLowerCase().includes(q)).map(({s,i}) => `
+        <div class="p-3 rounded-xl border ${s.isNew ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'} flex flex-wrap items-center justify-between gap-2">
+          <div class="font-bold">${esc(s.name)} ${s.isNew ? '<span class="text-xs bg-amber-200 px-2 py-0.5 rounded-full mr-1">ממתין לאישור</span>' : ''} <button type="button" onclick="roster.splice(${i},1);renderRoster()" class="text-xs text-red-600 mr-2">הסר</button></div>
+          <div class="flex flex-wrap gap-1.5">
+            ${['נוכח','איחור','חסר'].map(st => `<button type="button" onclick="roster[${i}].status='${st}';if(navigator.vibrate)navigator.vibrate(8);renderRoster()" class="px-3 py-1 rounded-lg text-xs font-bold border ${s.status===st ? (st==='נוכח'?'bg-emerald-600 text-white border-emerald-600':st==='איחור'?'bg-amber-500 text-white border-amber-500':'bg-red-600 text-white border-red-600') : 'bg-white text-slate-600'}">${st}</button>`).join('')}
+            <input type="text" value="${esc(s.notes)}" oninput="roster[${i}].notes=this.value" placeholder="הערה" class="px-2 py-1 rounded-lg border text-xs w-28 bg-white">
           </div>
-        </div>
-      `).join('');
+        </div>`).join('');
     }
 
     async function postToSheet(payload) {
-      await fetch(SCRIPT_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
+      await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
     }
 
     async function sendReport() {
       if (isSubmitting) return;
       const grade = document.getElementById('grade-select').value;
       const guide = document.getElementById('guide-name').value.trim() || 'לא צוין';
-      const rawDate = document.getElementById('activity-date').value || new Date().toISOString().split('T')[0];
+      const rawDate = document.getElementById('activity-date').value || todayISO();
       const date = rawDate.split('-').reverse().join('/');
       const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
       let activityType = document.getElementById('activity-type').value;
       if (activityType === 'אחר') activityType = 'אחר: ' + (document.getElementById('other-activity').value.trim() || 'אחר');
       if (!grade || !roster.length) return alert('בחר שכבה והוסף חניכים.');
+      const dup = records.some(r => !isAdminAction(r) && r.date === date && r.grade === grade && r.activityType === activityType);
+      if (dup && !confirm('כבר קיים דיווח לאותה שכבה, תאריך וסוג פעילות. לשלוח בכל זאת?')) return;
 
-      const btn = document.getElementById('send-btn');
-      isSubmitting = true;
-      btn.disabled = true;
-      btn.textContent = 'שולח...';
+      const spOn = document.getElementById('sp-check').checked;
+      const spText = document.getElementById('sp-text').value.trim();
+      const spFollow = document.getElementById('sp-follow').checked;
+      const spTag = spOn && spText ? ` [מיוחד: ${spText}]${spFollow ? ' [מעקב]' : ''}` : '';
 
+      const btn = document.getElementById('send-btn'); isSubmitting = true; btn.disabled = true; btn.textContent = 'שולח...';
       try {
         localStorage.setItem('noar_guide', guide);
         document.getElementById('mine-filter').value = guide;
-
         const recs = roster.map(s => ({
-          date, time, grade, guide, student: s.name, status: s.status,
-          notes: s.oneTime ? ('[חד-פעמי] ' + s.notes).trim() : s.notes,
-          activityType
+          date, time, grade, guide, student: s.name, status: s.status, activityType,
+          notes: `${s.isNew ? '[ממתין לאישור] ' : ''}${s.notes}${spTag}`.trim()
         }));
         await postToSheet({ records: recs });
-        roster = [];
-        renderRoster();
+        roster = []; renderRoster();
         const msg = document.getElementById('form-msg');
-        msg.textContent = 'הדיווח נשלח!';
-        msg.className = 'text-center text-sm font-bold p-3 rounded-xl bg-emerald-100 text-emerald-800';
-        msg.classList.remove('hidden');
+        msg.textContent = 'הדיווח נשלח!'; msg.className = 'text-center text-sm font-bold p-3 rounded-xl bg-emerald-100 text-emerald-800'; msg.classList.remove('hidden');
         setTimeout(() => loadAll(false), 1500);
-      } finally {
-        isSubmitting = false;
-        btn.disabled = false;
-        btn.textContent = 'שלח דיווח';
-      }
-    }
-
-    async function adminRegister(oneTime) {
-      if (isSubmitting) return;
-      const grade = document.getElementById('admin-grade').value;
-      const student = document.getElementById('admin-student').value.trim();
-      if (!grade || !student) return alert('בחר שכבה והזן שם.');
-
-      const btns = [document.getElementById('adm-reg-btn'), document.getElementById('adm-once-btn')];
-      isSubmitting = true;
-      btns.forEach(b => b.disabled = true);
-
-      try {
-        await postToSheet({
-          records: [{
-            date: new Date().toLocaleDateString('he-IL'),
-            time: new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }),
-            grade, guide: 'רכז נוער', student, status: 'רישום',
-            notes: oneTime ? '[חד-פעמי] [נוסף ע"י רכז]' : '[נוסף ע"י רכז]',
-            activityType: 'רישום חניך'
-          }]
-        });
-        document.getElementById('admin-student').value = '';
-        setTimeout(() => loadAll(true), 1500);
-      } finally {
-        isSubmitting = false;
-        btns.forEach(b => b.disabled = false);
-      }
-    }
-
-    function isAdminAction(r) {
-      return r.activityType === 'רישום חניך' || r.status === 'רישום' || r.status === 'מחיקה';
+      } finally { isSubmitting = false; btn.disabled = false; btn.textContent = 'שלח דיווח'; }
     }
 
     function groupByReport(list) {
       const m = {};
       list.forEach(r => {
         const k = `${r.date}|${r.time}|${r.grade}|${r.guide}|${r.activityType}`;
-        if (!m[k]) m[k] = { date: r.date, time: r.time, grade: r.grade, guide: r.guide, activityType: r.activityType, items: [] };
-        m[k].items.push(r);
+        (m[k] = m[k] || { date: r.date, time: r.time, grade: r.grade, guide: r.guide, activityType: r.activityType, items: [] }).items.push(r);
       });
       return Object.values(m).reverse();
     }
 
-    function toggleDetails(id) {
-      const det = document.getElementById('det-' + id);
-      const btn = document.getElementById('det-btn-' + id);
-      const isHidden = det.classList.toggle('hidden');
-      btn.textContent = isHidden ? 'פירוט ▼' : 'פירוט ▲';
+    function shareReportWa(id) {
+      const g = groupsMap[id]; if (!g) return;
+      const present = g.items.filter(x => x.status === 'נוכח').map(x => x.student);
+      const late = g.items.filter(x => x.status === 'איחור').map(x => x.student);
+      const sp = g.items.map(x => String(x.notes || '').match(/\[מיוחד: ([^\]]+)\]/))
+        .map(m => m && m[1]).filter(Boolean)[0];
+      const lines = [
+        `נוער מרחביה · שכבה ${g.grade}`,
+        `${g.activityType} · ${g.date} (${g.guide})`,
+        `נוכחים (${present.length}/${g.items.length}): ${present.join(', ') || '—'}`
+      ];
+      if (late.length) lines.push(`איחרו: ${late.join(', ')}`);
+      if (sp) lines.push(`מיוחד: ${sp}`);
+      const text = lines.join('\n');
+      const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      const win = window.open(url, '_blank');
+      if (!win && navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => alert('הסיכום הועתק ללוח.'));
+      }
     }
 
     function cardHtml(g, id, canDelete) {
       groupsMap[id] = g;
-      const adm = isAdminAction(g.items[0] || {});
-      const tot = g.items.length;
-      const p = g.items.filter(x => x.status === 'נוכח').length;
-      const l = g.items.filter(x => x.status === 'איחור').length;
-      const a = g.items.filter(x => x.status === 'חסר').length;
-      const pRate = tot ? Math.round((p / tot) * 100) : 0;
-      const aRate = tot ? Math.round((a / tot) * 100) : 0;
-
+      const tot = g.items.length, p = g.items.filter(x => x.status === 'נוכח').length;
+      const hasSp = g.items.some(x => String(x.notes || '').includes('[מיוחד:'));
       return `
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="bg-white rounded-2xl border ${hasSp ? 'border-amber-400' : 'border-slate-200'} shadow-sm overflow-hidden">
+          <div class="p-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div class="flex flex-wrap gap-2 items-center">
-                <span class="font-extrabold text-blue-950 text-lg">שכבה ${escapeHtml(g.grade)}</span>
-                <span class="text-xs px-2.5 py-0.5 rounded-full font-bold ${adm ? 'bg-slate-200 text-slate-800' : 'bg-blue-100 text-blue-900'}">${escapeHtml(g.activityType)}</span>
-                <span class="text-xs text-slate-500">${escapeHtml(g.date)} • ${escapeHtml(g.time)}</span>
-              </div>
-              ${adm ? '' : `
-                <div class="text-sm text-slate-600 mt-1">מדריך: <b>${escapeHtml(g.guide)}</b> • סה"כ ${tot} (${p} נוכח, ${l} איחור, ${a} חסר)</div>
-                <div class="flex flex-wrap gap-2 mt-2.5">
-                  <span class="${statusBadgeClass('נוכח')}">נוכחות: ${pRate}%</span>
-                  <span class="${statusBadgeClass('חסר')}">חיסור: ${aRate}%</span>
-                </div>
-              `}
+              <span class="font-extrabold text-blue-950">שכבה ${esc(g.grade)}</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold">${esc(g.activityType)}</span>
+              ${hasSp ? '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">מיוחד</span>' : ''}
+              <span class="text-xs text-slate-500">${esc(g.date)} • ${esc(g.time)} • ${esc(g.guide)} (${p}/${tot})</span>
             </div>
-            <div class="flex gap-2">
-              ${canDelete ? `<button type="button" onclick="delGroup('${id}')" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-sm font-bold transition">מחק</button>` : ''}
-              <button type="button" id="det-btn-${id}" onclick="toggleDetails('${id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">פירוט ▼</button>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="shareReportWa('${id}')" class="px-3 py-1.5 rounded-xl bg-green-600 text-white text-xs font-bold">ווצאפ</button>
+              <button type="button" onclick="shareReportPdf('${id}')" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold">PDF</button>
+              ${canDelete ? `<button type="button" onclick="delGroup('${id}')" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-bold">מחק</button>` : ''}
+              <button type="button" onclick="document.getElementById('det-${id}').classList.toggle('hidden')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">פירוט</button>
             </div>
           </div>
-          <div id="det-${id}" class="hidden border-t border-slate-200 p-3.5 bg-slate-50 space-y-2">
+          <div id="det-${id}" class="hidden border-t p-3 bg-slate-50 space-y-2">
             ${g.items.map(r => `
-              <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-base">
-                <div class="flex flex-wrap items-center gap-2">
-                  <b class="text-slate-900">${escapeHtml(r.student)}</b>
-                  <span class="${statusBadgeClass(r.status)}">${escapeHtml(r.status)}</span>
-                  ${r.notes ? `<span class="text-xs text-slate-500">${escapeHtml(r.notes)}</span>` : ''}
-                </div>
+              <div class="bg-white p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div><b>${esc(r.student)}</b> · <span class="font-bold">${esc(r.status)}</span> <span class="text-xs text-slate-500">${esc(r.notes)}</span></div>
                 <div class="flex gap-1.5">
-                  <button
-                    type="button"
-                    class="edit-btn px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition"
-                    data-row="${escapeHtml(r.rowIndex)}"
-                    data-status="${escapeHtml(r.status)}"
-                    data-notes="${escapeHtml(r.notes)}"
-                    data-name="${escapeHtml(r.student)}"
-                  >ערוך</button>
-                  ${canDelete ? `<button type="button" onclick="delRow(${Number(r.rowIndex)})" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition">מחק</button>` : ''}
+                  ${canDelete && isPendingNew(r) ? `<button type="button" onclick="approveNew(${r.rowIndex},'${esc(r.notes)}')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold">אשר</button>` : ''}
+                  <button type="button" class="edit-btn px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-bold" data-row="${esc(r.rowIndex)}" data-status="${esc(r.status)}" data-notes="${esc(r.notes)}" data-name="${esc(r.student)}">ערוך</button>
                 </div>
-              </div>
-            `).join('')}
+              </div>`).join('')}
           </div>
-        </div>
-      `;
+        </div>`;
+    }
+
+    function inRange(r, range, month) {
+      const iso = toISO(r.date);
+      if (!iso) return true;
+      if (range === 'month') return iso.slice(0, 7) === month;
+      if (range === 'year') { const [y, m] = month.split('-').map(Number); const sy = m >= 9 ? y : y - 1; return iso >= `${sy}-09-01` && iso <= `${sy+1}-08-31`; }
+      return true;
     }
 
     function renderMine() {
       const q = document.getElementById('mine-filter').value.trim().toLowerCase();
       const list = records.filter(r => !isAdminAction(r) && q && String(r.guide || '').toLowerCase().includes(q));
       groupsMap = {};
-      document.getElementById('mine-list').innerHTML = list.length
-        ? groupByReport(list).map((g, i) => cardHtml(g, 'm_' + i, false)).join('')
-        : '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">אין דיווחים להצגה.</div>';
+      document.getElementById('mine-list').innerHTML = list.length ? groupByReport(list).map((g,i) => cardHtml(g,'m_'+i,false)).join('') : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים.</div>';
     }
 
     function renderDash() {
-      const gF = document.getElementById('f-grade').value;
-      const sF = document.getElementById('f-search').value.trim().toLowerCase();
-      const filt = records.filter(r => (!gF || r.grade === gF) && (!sF || `${r.student} ${r.guide} ${r.notes} ${r.activityType}`.toLowerCase().includes(sF)));
-      const att = filt.filter(r => !isAdminAction(r));
-      const adm = filt.filter(r => isAdminAction(r));
+      const range = document.getElementById('f-range').value, month = document.getElementById('f-month').value;
+      const gF = document.getElementById('f-grade').value, sF = document.getElementById('f-search').value.trim().toLowerCase();
+      const filt = records.filter(r => inRange(r, range, month) && (!gF || r.grade === gF) && (!sF || `${r.student} ${r.guide} ${r.notes} ${r.activityType}`.toLowerCase().includes(sF)));
+      const att = filt.filter(r => !isAdminAction(r)), adm = filt.filter(r => isAdminAction(r));
       const p = att.filter(r => r.status === 'נוכח').length;
-      document.getElementById('kpi-rate').textContent = (att.length ? Math.round((p / att.length) * 100) : 0) + '%';
+      document.getElementById('kpi-rate').textContent = (att.length ? Math.round(p/att.length*100) : 0) + '%';
+      document.getElementById('kpi-count').textContent = groupByReport(att).length;
+      document.getElementById('kpi-uniq').textContent = new Set(att.filter(r => r.status === 'נוכח').map(r => r.student)).size;
+      document.getElementById('kpi-sp').textContent = att.filter(r => String(r.notes||'').includes('[מיוחד:')).length;
+
+      const follow = records.filter(isFollowUp), pend = records.filter(isPendingNew);
+      document.getElementById('alerts-box').innerHTML = [
+        ...follow.map(r => `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between text-sm"><div><b>מעקב (${esc(r.grade)} · ${esc(r.date)}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" onclick="markHandled(${r.rowIndex},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`),
+        ...pend.map(r => `<div class="p-3 rounded-xl bg-blue-50 border border-blue-300 flex items-center justify-between text-sm"><div><b>חניך חדש לאישור:</b> ${esc(r.student)} (${esc(r.grade)})</div><button type="button" onclick="approveNew(${r.rowIndex},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-blue-900 text-white text-xs font-bold">אשר</button></div>`)
+      ].join('');
+
+      const byGrade = {};
+      att.forEach(r => { (byGrade[r.grade] = byGrade[r.grade] || {t:0,p:0}).t++; if (r.status==='נוכח') byGrade[r.grade].p++; });
+      document.getElementById('stats-bars').innerHTML = `<div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">נוכחות לפי שכבה</div>${Object.entries(byGrade).map(([g,v]) => { const pct = v.t?Math.round(v.p/v.t*100):0; return `<div class="text-xs flex items-center gap-2"><span class="w-10">${esc(g)}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-emerald-600 h-full" style="width:${pct}%"></div></div><span>${pct}%</span></div>`; }).join('')}</div>`;
 
       groupsMap = {};
-      document.getElementById('dash-att').innerHTML = att.length ? groupByReport(att).map((g, i) => cardHtml(g, 'a_' + i, true)).join('') : '<div class="bg-white p-5 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">אין דיווחי נוכחות.</div>';
-      document.getElementById('dash-adm').innerHTML = adm.length ? groupByReport(adm).map((g, i) => cardHtml(g, 'd_' + i, true)).join('') : '<div class="bg-white p-5 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">אין פעולות רכז.</div>';
+      document.getElementById('dash-att').innerHTML = groupByReport(att).map((g,i) => cardHtml(g,'a_'+i,true)).join('');
+      document.getElementById('dash-adm').innerHTML = groupByReport(adm).map((g,i) => cardHtml(g,'d_'+i,true)).join('');
     }
 
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('.edit-btn');
-      if (!btn) return;
-      openEdit(
-        Number(btn.dataset.row),
-        btn.dataset.status,
-        btn.dataset.notes,
-        btn.dataset.name
-      );
+    function renderKidsTab() {
+      const gF = document.getElementById('k-grade').value, q = document.getElementById('k-search').value.trim().toLowerCase();
+      const att = records.filter(r => !isAdminAction(r) && !isPendingNew(r));
+      const since = new Date(Date.now() - 21*86400000).toISOString().split('T')[0];
+      const map = {};
+      att.forEach(r => {
+        if (!r.student) return;
+        const k = `${r.grade}|${r.student.trim()}`;
+        const o = map[k] || { name: r.student.trim(), grade: r.grade, total: 0, present: 0, last: '', recentTotal: 0, recentPresent: 0 };
+        o.total++; if (r.status === 'נוכח') { o.present++; const iso = toISO(r.date); if (iso > o.last) o.last = iso; }
+        if (toISO(r.date) >= since) { o.recentTotal++; if (r.status === 'נוכח') o.recentPresent++; }
+        map[k] = o;
+      });
+      const list = Object.values(map).filter(x => (!gF || x.grade === gF) && (!q || x.name.toLowerCase().includes(q)));
+      const missing3w = list.filter(x => x.recentTotal >= 2 && x.recentPresent === 0);
+      document.getElementById('kids-alerts').innerHTML = missing3w.length ? `<div class="p-3 rounded-xl bg-red-50 border border-red-300 text-sm text-red-900"><b>לא הגיעו 3 שבועות:</b> ${missing3w.map(x => `${esc(x.name)} (${esc(x.grade)})`).join(', ')}</div>` : '';
+      document.getElementById('kids-list').innerHTML = list.map(x => {
+        const pct = x.total ? Math.round(x.present/x.total*100) : 0;
+        return `<div class="p-3 flex items-center justify-between text-sm"><div><b>${esc(x.name)}</b> <span class="text-xs text-slate-500">שכבת ${esc(x.grade)} · אחרון: ${esc(x.last || '—')}</span></div><div class="font-bold ${pct<40?'text-red-600':'text-emerald-700'}">${pct}% (${x.present}/${x.total})</div></div>`;
+      }).join('');
+    }
+
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('.edit-btn'); if (!btn) return;
+      editRow = Number(btn.dataset.row); editStatus = btn.dataset.status || 'נוכח';
+      document.getElementById('edit-name').textContent = btn.dataset.name;
+      document.getElementById('edit-notes').value = btn.dataset.notes || '';
+      pickStatus(editStatus); document.getElementById('edit-modal').classList.remove('hidden');
     });
-
-    function openEdit(rowIndex, status, notes, name) {
-      editRow = rowIndex;
-      editStatus = status || 'נוכח';
-      document.getElementById('edit-name').textContent = name;
-      document.getElementById('edit-notes').value = notes || '';
-      pickStatus(editStatus);
-      document.getElementById('edit-modal').classList.remove('hidden');
-    }
-
     function pickStatus(st) {
       editStatus = st;
-      const base = 'py-2 rounded-xl text-sm font-bold border transition ';
-      document.getElementById('st-present').className = base + (st === 'נוכח' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300');
-      document.getElementById('st-late').className = base + (st === 'איחור' ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white text-slate-600 border-slate-300');
-      document.getElementById('st-absent').className = base + (st === 'חסר' ? 'bg-red-600 text-white border-red-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300');
+      ['present','late','absent'].forEach((k,i) => {
+        const lbl = ['נוכח','איחור','חסר'][i];
+        document.getElementById('st-'+k).className = 'py-2 rounded-xl text-sm font-bold border ' + (st===lbl ? 'bg-blue-900 text-white' : 'bg-white text-slate-600');
+      });
     }
-
     function closeModal() { document.getElementById('edit-modal').classList.add('hidden'); }
-
     async function saveEdit() {
-      if (isSubmitting) return;
-      const btn = document.getElementById('save-edit-btn');
-      isSubmitting = true;
-      btn.disabled = true;
-      btn.textContent = 'שומר...';
-
-      try {
-        const notes = document.getElementById('edit-notes').value.trim();
-        const payload = { action: 'update', rowIndex: editRow, status: editStatus, notes };
-        if (role === 'admin') payload.adminPassword = ADMIN_PASS;
-        else payload.guidePassword = GUIDE_PASS;
-        closeModal();
-        await postToSheet(payload);
-        setTimeout(() => loadAll(true), 1500);
-      } finally {
-        isSubmitting = false;
-        btn.disabled = false;
-        btn.textContent = 'שמור';
-      }
+      if (isSubmitting) return; isSubmitting = true;
+      const payload = { action: 'update', rowIndex: editRow, status: editStatus, notes: document.getElementById('edit-notes').value.trim() };
+      if (role === 'admin') payload.adminPassword = ADMIN_PASS; else payload.guidePassword = GUIDE_PASS;
+      closeModal(); await postToSheet(payload); isSubmitting = false; setTimeout(() => loadAll(true), 1500);
     }
-
-    async function delRow(rowIndex) {
-      if (!confirm('למחוק שורה?')) return;
-      await postToSheet({ action: 'delete', rowIndex, adminPassword: ADMIN_PASS });
-      setTimeout(() => loadAll(true), 1500);
+    async function markHandled(rowIndex, notes) {
+      await postToSheet({ action: 'update', rowIndex, notes: notes.replace('[מעקב]', '[טופל]'), adminPassword: ADMIN_PASS });
+      setTimeout(() => loadAll(true), 1200);
     }
-
+    async function approveNew(rowIndex, notes) {
+      await postToSheet({ action: 'update', rowIndex, notes: notes.replace('[ממתין לאישור]', '[מאושר]'), adminPassword: ADMIN_PASS });
+      setTimeout(() => loadAll(true), 1200);
+    }
     async function delGroup(id) {
-      const g = groupsMap[id];
-      if (!g || !confirm('למחוק את כל הדיווח?')) return;
+      const g = groupsMap[id]; if (!g || !confirm('למחוק את כל הדיווח?')) return;
       await postToSheet({ action: 'deleteGroup', rowIndexes: g.items.map(x => x.rowIndex), adminPassword: ADMIN_PASS });
       setTimeout(() => loadAll(true), 1500);
     }
 
-    function exportCSV() {
-      const h = ['תאריך', 'שעה', 'שכבה', 'מדריך', 'חניך', 'סטטוס', 'הערות', 'פעילות'];
-      const rows = records.map(r => [r.date, r.time, r.grade, r.guide, r.student, r.status, r.notes, r.activityType].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
-      const blob = new Blob(['\uFEFF' + [h.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'noar-merhavia.csv';
-      a.click();
+    async function shareReportPdf(id) {
+      const g = groupsMap[id]; if (!g) return;
+      const el = document.createElement('div');
+      el.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;padding:32px;background:#fff;direction:rtl;font-family:Heebo,sans-serif';
+      el.innerHTML = `<h2 style="font-size:24px;margin:0 0 8px">נוער מרחביה · שכבה ${esc(g.grade)}</h2><div>${esc(g.activityType)} · ${esc(g.date)} · מדריך: ${esc(g.guide)}</div><hr style="margin:12px 0">` + g.items.map(r => `<div>${esc(r.student)} — <b>${esc(r.status)}</b> ${esc(r.notes)}</div>`).join('');
+      document.body.appendChild(el);
+      const canvas = await html2canvas(el, { scale: 2 }); el.remove();
+      const { jsPDF } = window.jspdf; const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
+      const img = canvas.toDataURL('image/jpeg', 0.92);
+      pdf.addImage(img, 'JPEG', 0, 0, pdf.internal.pageSize.getWidth(), canvas.height * (pdf.internal.pageSize.getWidth() / canvas.width));
+      const blob = pdf.output('blob'), file = new File([blob], 'noar-report.pdf', { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: 'דוח נוכחות' }).catch(() => {});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'noar-report.pdf'; a.click();
+    }
+
+    async function exportPdfSummary() {
+      const el = document.createElement('div');
+      el.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;padding:32px;background:#fff;direction:rtl;font-family:Heebo,sans-serif';
+      const att = records.filter(r => !isAdminAction(r));
+      el.innerHTML = `<h2 style="font-size:24px">דוח מסכם · נוער מרחביה</h2><div>סה"כ שורות דיווח: ${att.length}</div><div>נוכחים: ${att.filter(r=>r.status==='נוכח').length}</div>`;
+      document.body.appendChild(el);
+      const canvas = await html2canvas(el, { scale: 2 }); el.remove();
+      const { jsPDF } = window.jspdf; const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pdf.internal.pageSize.getWidth(), canvas.height * (pdf.internal.pageSize.getWidth() / canvas.width));
+      pdf.save('noar-summary.pdf');
+    }
+
+    function exportMatrixCSV() {
+      const att = records.filter(r => !isAdminAction(r));
+      const sessions = groupByReport(att).reverse();
+      const kids = [...new Set(att.map(r => `${r.grade}|${String(r.student||'').trim()}`))].map(k => { const [grade, name] = k.split('|'); return { grade, name }; });
+      const head = ['שם', 'שכבה', ...sessions.map(s => `${s.date} ${s.grade} ${s.activityType}`), 'סה"כ נוכחויות'];
+      const rows = kids.map(k => {
+        const vals = sessions.map(s => { const hit = s.items.find(r => r.grade === k.grade && String(r.student||'').trim() === k.name); return hit ? (hit.status === 'נוכח' ? '1' : '0') : ''; });
+        return [k.name, k.grade, ...vals, vals.filter(v => v === '1').length];
+      });
+      const csv = '\uFEFF' + [head, ...rows].map(r => r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'noar-matrix.csv'; a.click();
     }
   </script>
 </body>
