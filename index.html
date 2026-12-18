@@ -676,8 +676,12 @@
       }).join('');
 
       const statsLine = isAdminLog
-        ? `פעולת רכז | סה"כ: ${total}`
-        : `מדריך: <b>${g.guide || 'לא צוין'}</b> | סה"כ: ${total} (${pCount} נוכח, ${lCount} איחור, ${aCount} חסר) • <span class="text-emerald-700 font-bold">נוכחות: ${pRate}%</span> | <span class="text-red-600 font-bold">חיסור: ${aRate}%</span>`;
+        ? `<p class="text-xs text-slate-600 mt-1">פעולת רכז | סה"כ: ${total}</p>`
+        : `<p class="text-xs text-slate-600 mt-1">מדריך: <b>${g.guide || 'לא צוין'}</b> | סה"כ: ${total} (${pCount} נוכח, ${lCount} איחור, ${aCount} חסר)</p>
+           <div class="flex flex-wrap gap-2 mt-2">
+             <span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap">נוכחות: ${pRate}%</span>
+             <span class="text-xs bg-red-100 text-red-800 px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap">חיסור: ${aRate}%</span>
+           </div>`;
 
       return `
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -688,7 +692,7 @@
                 <span class="text-xs ${isAdminLog ? 'bg-slate-200 text-slate-800' : 'bg-blue-100 text-blue-900'} px-2 py-0.5 rounded-full font-bold">${g.activityType}</span>
                 <span class="text-xs text-slate-500">${g.date} • ${g.time}</span>
               </div>
-              <p class="text-xs text-slate-600 mt-1">${statsLine}</p>
+              ${statsLine}
             </div>
             <div class="flex items-center gap-2">
               ${isAdminView ? `<button type="button" onclick="deleteGroup('${domId}')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">מחק דיווח</button>` : ''}
