@@ -123,7 +123,7 @@
           <label class="text-sm font-bold">שם מדריך:</label>
           <input type="text" id="mine-filter" oninput="renderMine()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
-        <div id="mine-list" class="space-y-4"></div>
+        <div id="mine-list" class="space-y-3"></div>
       </section>
 
       <section id="tab-view-grades" class="hidden space-y-4">
@@ -137,7 +137,7 @@
         </div>
         <div id="g-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
         <div id="g-charts" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-        <div id="g-reports" class="space-y-4"></div>
+        <div id="g-reports" class="space-y-3"></div>
       </section>
 
       <section id="tab-view-kids" class="hidden space-y-4">
@@ -201,8 +201,8 @@
           <div id="stats-bars" class="hidden p-4 pt-0 grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
 
-        <div id="dash-att" class="space-y-4"></div>
-        <div id="dash-adm" class="space-y-4 pt-4 border-t"></div>
+        <div id="dash-att" class="space-y-3"></div>
+        <div id="dash-adm" class="space-y-3 pt-4 border-t"></div>
       </section>
     </main>
   </div>
@@ -235,14 +235,52 @@
       const n = new Date();
       return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
     };
+
+    function parseSheetDate(v) {
+      if (!v) return null;
+      const s = String(v).trim();
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) {
+        const [dd, mm, yy] = s.split('/').map(Number);
+        return new Date(yy, mm - 1, dd, 12, 0, 0);
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        const [yy, mm, dd] = s.split('-').map(Number);
+        return new Date(yy, mm - 1, dd, 12, 0, 0);
+      }
+      const d = new Date(s);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
     const toISO = d => {
       if (!d) return '';
-      if (!d.includes('/')) return d;
-      const parts = d.split('/');
-      if (parts.length !== 3) return d;
-      const [dd, mm, yy] = parts;
-      return `${yy}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
+      const s = String(d).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) {
+        const [dd, mm, yy] = s.split('/');
+        return `${yy}-${mm}-${dd}`;
+      }
+      const dt = parseSheetDate(s);
+      if (!dt) return '';
+      return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
     };
+
+    const formatDateDisplay = d => {
+      const iso = toISO(d);
+      if (!iso) return String(d || '');
+      const [yy, mm, dd] = iso.split('-');
+      return `${dd}/${mm}/${yy}`;
+    };
+
+    const formatTimeDisplay = t => {
+      if (!t) return '';
+      const s = String(t).trim();
+      const hm = s.match(/^(\d{1,2}:\d{2})/);
+      if (hm && !s.includes('T') && !s.includes('Z')) return hm[1].padStart(5, '0');
+      const dt = new Date(s);
+      if (Number.isNaN(dt.getTime())) return s;
+      return dt.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
+    };
+
     let lastKnownToday = todayISO();
     function syncTodayDate(forceDate) {
       const nowISO = todayISO();
@@ -281,6 +319,11 @@
     const statusBadge = st => st === 'נוכח' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : st === 'איחור' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-red-100 text-red-800 border-red-200';
     const weekKey = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().split('T')[0]; };
 
+    function hideFormMsg() {
+      const msg = document.getElementById('form-msg');
+      if (msg) msg.classList.add('hidden');
+    }
+
     function onGuideNameInput() {
       const val = document.getElementById('guide-name').value;
       if (val.trim()) localStorage.setItem(GUIDE_NAME_KEY, val.trim());
@@ -297,7 +340,7 @@
 
     function getKidsAlertFingerprint() {
       const miss = getMissing3WeeksList().map(x => `m:${x.grade}:${x.name}`);
-      const notif = records.filter(isKidNotify).map(r => `n:${r.rowIndex || ''}:${r.grade}:${r.student}:${r.date}`);
+      const notif = records.filter(isKidNotify).map(r => `n:${r.rowIndex || ''}:${r.grade}:${r.student}:${toISO(r.date)}`);
       return [...miss, ...notif].sort().join('|');
     }
     function updateKidsBadge() {
@@ -343,7 +386,7 @@
       } catch {}
       return false;
     }
-    function clearDraft() { localStorage.removeItem(DRAFT_KEY); roster = []; renderRoster(); syncTodayDate(true); }
+    function clearDraft() { localStorage.removeItem(DRAFT_KEY); roster = []; renderRoster(); syncTodayDate(true); hideFormMsg(); }
 
     function getMissing3WeeksList() {
       const att = records.filter(r => !isAdminAction(r) && !isPendingNew(r));
@@ -414,6 +457,7 @@
     function logout() { role = null; currentAdminName = ''; currentAdminPass = ''; document.getElementById('app-screen').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); }
     function showTab(t) {
       syncTodayDate(false);
+      hideFormMsg();
       ['form','mine','grades','kids','dash'].forEach(x => document.getElementById('tab-view-' + x).classList.toggle('hidden', x !== t));
       if (t === 'kids') {
         localStorage.setItem(SEEN_ALERTS_KEY, getKidsAlertFingerprint());
@@ -427,6 +471,7 @@
     function toggleOther() { document.getElementById('other-activity').classList.toggle('hidden', document.getElementById('activity-type').value !== 'אחר'); }
 
     async function loadAll(forceRender) {
+      hideFormMsg();
       try {
         const res = await fetch(SCRIPT_URL + '?t=' + Date.now());
         if (!res.ok) return;
@@ -503,13 +548,13 @@
       const guide = document.getElementById('guide-name').value.trim() || (role === 'admin' ? currentAdminName : 'לא צוין');
       const rawDate = document.getElementById('activity-date').value || todayISO();
       const date = rawDate.split('-').reverse().join('/');
-      const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+      const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
       let activityType = document.getElementById('activity-type').value;
       if (activityType === 'אחר') activityType = 'אחר: ' + (document.getElementById('other-activity').value.trim() || 'אחר');
       if (!grade || !roster.length) return alert('בחר שכבה והוסף חניכים.');
       const missingNotifyNote = roster.find(s => s.notifyAdmin && !s.notes.trim());
       if (missingNotifyNote) return alert(`חובה לכתוב הערה עבור "${missingNotifyNote.name}" כשמסמנים יידוע רכזת.`);
-      const dup = records.some(r => !isAdminAction(r) && r.date === date && r.grade === grade && r.activityType === activityType);
+      const dup = records.some(r => !isAdminAction(r) && toISO(r.date) === rawDate && r.grade === grade && r.activityType === activityType);
       if (dup && !confirm('כבר קיים דיווח לאותה שכבה, תאריך וסוג פעילות. לשלוח בכל זאת?')) return;
 
       const btn = document.getElementById('send-btn'); isSubmitting = true; btn.disabled = true; btn.textContent = 'שולח...';
@@ -528,15 +573,17 @@
         await postToSheet({ records: recs, actorName: currentAdminName || guide });
         const msg = document.getElementById('form-msg');
         msg.textContent = 'הדיווח נשלח!'; msg.className = 'text-center text-sm font-bold p-3 rounded-xl bg-emerald-100 text-emerald-800'; msg.classList.remove('hidden');
-        setTimeout(() => loadAll(true), 600);
+        setTimeout(() => loadAll(true), 1200);
       } finally { isSubmitting = false; btn.disabled = false; btn.textContent = 'שלח דיווח'; }
     }
 
     function groupByReport(list) {
       const m = {};
       list.forEach(r => {
-        const k = `${r.date}|${r.time}|${r.grade}|${r.guide}|${r.activityType}`;
-        (m[k] = m[k] || { date: r.date, time: r.time, grade: r.grade, guide: r.guide, activityType: r.activityType, items: [] }).items.push(r);
+        const dIso = toISO(r.date);
+        const tNorm = formatTimeDisplay(r.time);
+        const k = `${dIso}|${tNorm}|${r.grade}|${r.guide}|${r.activityType}`;
+        (m[k] = m[k] || { date: formatDateDisplay(r.date), time: tNorm, grade: r.grade, guide: r.guide, activityType: r.activityType, items: [] }).items.push(r);
       });
       return Object.values(m).reverse();
     }
@@ -578,32 +625,32 @@
       const hasNotify = g.items.some(isKidNotify);
       return `
         <div class="bg-white rounded-2xl border ${!isGuideMine && hasNotify ? 'border-amber-400' : 'border-slate-200'} shadow-sm overflow-hidden">
-          <div class="p-5 flex flex-wrap items-center justify-between gap-3">
-            <div class="space-y-1.5">
+          <div class="p-4 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="font-extrabold text-lg sm:text-xl text-blue-950">שכבה ${esc(g.grade)}</span>
-                <span class="text-xs sm:text-sm px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold">${esc(act)}</span>
-                ${!isGuideMine && hasNotify ? '<span class="text-xs px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">ליידוע צוות בוגר</span>' : ''}
-                <span class="text-sm text-slate-500">${esc(g.date)} • ${esc(g.time)}</span>
+                <span class="font-extrabold text-base sm:text-lg text-blue-950">שכבה ${esc(g.grade)}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold">${esc(act)}</span>
+                ${!isGuideMine && hasNotify ? '<span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">ליידוע צוות בוגר</span>' : ''}
+                <span class="text-xs sm:text-sm text-slate-500">${esc(g.date)}${g.time ? ` • ${esc(g.time)}` : ''}</span>
               </div>
-              <div class="text-sm text-slate-700">מדריך: <b>${esc(g.guide)}</b>${!isGuideMine ? ` • סה"כ ${tot} (${p} נוכח, ${l} איחור, ${a} חסר)` : ''}</div>
-              ${!isGuideMine ? `<div class="flex flex-wrap gap-2 pt-0.5"><span class="text-xs sm:text-sm px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">נוכחות: ${pRate}%</span><span class="text-xs sm:text-sm px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">חיסור: ${aRate}%</span></div>` : ''}
+              <div class="text-xs sm:text-sm text-slate-700">מדריך: <b>${esc(g.guide)}</b>${!isGuideMine ? ` • סה"כ ${tot} (${p} נוכח, ${l} איחור, ${a} חסר)` : ''}</div>
+              ${!isGuideMine ? `<div class="flex flex-wrap gap-1.5 pt-0.5"><span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">נוכחות: ${pRate}%</span><span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">חיסור: ${aRate}%</span></div>` : ''}
             </div>
-            <div class="flex flex-wrap gap-2">
-              ${!isGuideMine ? `<button type="button" data-action="wa" data-rep-id="${id}" class="px-4 py-2 rounded-xl bg-green-600 text-white text-sm font-bold">ווצאפ</button><button type="button" data-action="pdf" data-rep-id="${id}" class="px-4 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-sm font-bold border border-emerald-200">PDF</button>` : ''}
-              ${canDelete ? `<button type="button" data-action="del" data-rep-id="${id}" class="px-4 py-2 rounded-xl bg-red-50 text-red-700 text-sm font-bold border border-red-200">מחק</button>` : ''}
-              <button type="button" data-action="det" data-rep-id="${id}" data-rep-det-btn="${id}" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-bold">פירוט ▼</button>
+            <div class="flex flex-wrap gap-1.5">
+              ${!isGuideMine ? `<button type="button" data-action="wa" data-rep-id="${id}" class="px-3 py-1.5 rounded-xl bg-green-600 text-white text-xs font-bold">ווצאפ</button><button type="button" data-action="pdf" data-rep-id="${id}" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">PDF</button>` : ''}
+              ${canDelete ? `<button type="button" data-action="del" data-rep-id="${id}" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-bold border border-red-200">מחק</button>` : ''}
+              <button type="button" data-action="det" data-rep-id="${id}" data-rep-det-btn="${id}" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">פירוט ▼</button>
             </div>
           </div>
-          <div id="det-${id}" class="hidden border-t p-4 bg-slate-50 space-y-2.5">
-            <div class="bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2.5 text-sm text-blue-950 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div id="det-${id}" class="hidden border-t p-3 bg-slate-50 space-y-2">
+            <div class="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-xs sm:text-sm text-blue-950 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span><b>סוג פעילות:</b> ${esc(act)}</span>
               <span><b>תאריך:</b> ${esc(g.date)}</span>
-              <span><b>שעה:</b> ${esc(g.time)}</span>
+              ${g.time ? `<span><b>שעה:</b> ${esc(g.time)}</span>` : ''}
               <span><b>מדריך:</b> ${esc(g.guide)}</span>
             </div>
             ${g.items.map(r => `
-              <div class="bg-white p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div class="bg-white p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
                 <div class="flex flex-wrap items-center gap-2">
                   <b>${esc(r.student)}</b>
                   <span class="text-xs px-2 py-0.5 rounded-full border font-bold ${statusBadge(r.status)}">${esc(r.status)}</span>
@@ -611,9 +658,9 @@
                   <span class="text-xs text-slate-500">${esc(r.notes)}</span>
                 </div>
                 <div class="flex gap-1.5">
-                  ${canDelete && isKidNotify(r) ? `<button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button>` : ''}
-                  ${canDelete && isPendingNew(r) ? `<button type="button" onclick="approveNew(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold">אשר</button>` : ''}
-                  <button type="button" class="edit-btn px-2.5 py-1 rounded bg-blue-50 text-blue-700 text-xs font-bold" data-row="${esc(r.rowIndex)}" data-status="${esc(r.status)}" data-notes="${esc(r.notes)}" data-name="${esc(r.student)}">ערוך</button>
+                  ${canDelete && isKidNotify(r) ? `<button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button>` : ''}
+                  ${canDelete && isPendingNew(r) ? `<button type="button" onclick="approveNew(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold">אשר</button>` : ''}
+                  <button type="button" class="edit-btn px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-bold" data-row="${esc(r.rowIndex)}" data-status="${esc(r.status)}" data-notes="${esc(r.notes)}" data-name="${esc(r.student)}">ערוך</button>
                 </div>
               </div>`).join('')}
           </div>
@@ -709,8 +756,8 @@
 
       const follow = records.filter(isFollowUp), pend = records.filter(isPendingNew), notifyKids = records.filter(isKidNotify);
       document.getElementById('alerts-box').innerHTML = [
-        ...notifyKids.map(r => `<div class="p-3 rounded-xl bg-red-50 border border-red-300 flex items-center justify-between text-sm"><div><b>ליידוע צוות בוגר (${esc(r.grade)} · ${esc(r.date)}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`),
-        ...follow.map(r => `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between text-sm"><div><b>מעקב (${esc(r.grade)} · ${esc(r.date)}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`),
+        ...notifyKids.map(r => `<div class="p-3 rounded-xl bg-red-50 border border-red-300 flex items-center justify-between text-sm"><div><b>ליידוע צוות בוגר (${esc(r.grade)} · ${esc(formatDateDisplay(r.date))}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`),
+        ...follow.map(r => `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between text-sm"><div><b>מעקב (${esc(r.grade)} · ${esc(formatDateDisplay(r.date))}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`),
         ...pend.map(r => `<div class="p-3 rounded-xl bg-blue-50 border border-blue-300 flex items-center justify-between text-sm"><div><b>חניך חדש לאישור:</b> ${esc(r.student)} (${esc(r.grade)})</div><button type="button" onclick="approveNew(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-blue-900 text-white text-xs font-bold">אשר</button></div>`)
       ].join('');
 
@@ -733,20 +780,33 @@
       updateKidsBadge();
     }
 
-    function addRosterKidFromAdmin() {
+    async function syncRosterAction(grade, student, status) {
+      const date = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' });
+      const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
+      await postToSheet({
+        action: 'rosterSync',
+        adminPassword: currentAdminPass,
+        actorName: currentAdminName || 'צוות בוגר',
+        records: [{ date, time, grade, guide: currentAdminName || 'צוות בוגר', student, status, activityType: 'רישום חניך', notes: '[רשימה קבועה]' }]
+      });
+    }
+
+    async function addRosterKidFromAdmin() {
       const g = document.getElementById('k-grade').value, name = document.getElementById('k-add-name').value.trim();
       if (!g || !name) return alert('בחר שכבה והזן שם חניך.');
       const custom = getCustomRoster(); custom[g] = custom[g] || { added: [], removed: [] };
       custom[g].removed = custom[g].removed.filter(x => x !== name);
       if (!custom[g].added.includes(name)) custom[g].added.push(name);
       setCustomRoster(custom); document.getElementById('k-add-name').value = ''; renderKidsTab();
+      await syncRosterAction(g, name, 'רישום');
     }
-    function removeRosterKidFromAdmin(g, name) {
+    async function removeRosterKidFromAdmin(g, name) {
       if (!confirm(`להסיר את ${name} מרשימת השכבה הקבועה?`)) return;
       const custom = getCustomRoster(); custom[g] = custom[g] || { added: [], removed: [] };
       custom[g].added = custom[g].added.filter(x => x !== name);
       if (!custom[g].removed.includes(name)) custom[g].removed.push(name);
       setCustomRoster(custom); renderKidsTab();
+      await syncRosterAction(g, name, 'מחיקה');
     }
 
     function renderKidsTab() {
@@ -757,7 +817,7 @@
       const cutoff30 = new Date(Date.now() - 30*86400000).toISOString().split('T')[0];
 
       document.getElementById('kids-alerts').innerHTML = [
-        notifyList.length ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-sm text-amber-950"><b>הודעות ליידוע צוות בוגר:</b> ${notifyList.map(r => `${esc(r.student)} (${esc(r.grade)} · ${esc(r.date)})`).join(', ')}</div>` : '',
+        notifyList.length ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-sm text-amber-950"><b>הודעות ליידוע צוות בוגר:</b> ${notifyList.map(r => `${esc(r.student)} (${esc(r.grade)} · ${esc(formatDateDisplay(r.date))})`).join(', ')}</div>` : '',
         missing3w.length ? `<div class="p-3 rounded-xl bg-red-50 border border-red-300 text-sm text-red-900"><b>לא הגיעו 3 שבועות:</b> ${missing3w.map(x => `${esc(x.name)} (${esc(x.grade)})`).join(', ')}</div>` : ''
       ].join('');
 
@@ -774,7 +834,7 @@
           const last = kidRecs.filter(r => r.status === 'נוכח').map(r => toISO(r.date)).sort().pop() || '';
           const hasNotify = kidRecs.some(isKidNotify);
           const last10 = kidRecs.filter(r => r.status === 'נוכח').sort((a,b) => toISO(b.date).localeCompare(toISO(a.date))).slice(0, 10);
-          rows.push({ g, name, total, present, pct30, atRisk, last, hasNotify, last10 });
+          rows.push({ g, name, total, present, pct30, atRisk, last: last ? formatDateDisplay(last) : '', hasNotify, last10 });
         });
       });
 
@@ -796,7 +856,7 @@
               </div>
             </div>
             <div id="kh-${idx}" class="hidden border-t bg-slate-50 p-3 text-xs space-y-1.5">
-              ${x.last10.length ? x.last10.map(h => `<div class="flex flex-wrap justify-between gap-2 bg-white p-2 rounded-lg border"><span><b>${esc(h.date)}</b> · ${esc(h.activityType)}</span><span class="text-slate-500">${esc(h.notes)}</span></div>`).join('') : '<div class="text-slate-400">אין דיווחי נוכחות מתועדים.</div>'}
+              ${x.last10.length ? x.last10.map(h => `<div class="flex flex-wrap justify-between gap-2 bg-white p-2 rounded-lg border"><span><b>${esc(formatDateDisplay(h.date))}</b> · ${esc(h.activityType)}</span><span class="text-slate-500">${esc(h.notes)}</span></div>`).join('') : '<div class="text-slate-400">אין דיווחי נוכחות מתועדים.</div>'}
             </div>
           </div>`;
       }).join('');
