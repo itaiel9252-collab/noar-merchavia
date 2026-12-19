@@ -103,15 +103,9 @@
           <button type="button" onclick="setAllRoster('נוכח')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">כולם הגיעו</button>
           <button type="button" onclick="setAllRoster('חסר')" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm font-bold">נקה הכל</button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="flex gap-2">
-            <input type="text" id="add-reg" placeholder="חניך קבוע..." class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
-            <button type="button" onclick="addStudent(false)" class="bg-emerald-600 text-white font-bold px-3.5 rounded-xl text-sm">+ קבוע</button>
-          </div>
-          <div class="flex gap-2">
-            <input type="text" id="add-once" placeholder="חניך חדש (לאישור רכזת)..." class="flex-1 px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-sm">
-            <button type="button" onclick="addStudent(true)" class="bg-amber-500 text-white font-bold px-3.5 rounded-xl text-sm">+ חדש</button>
-          </div>
+        <div class="flex gap-2">
+          <input type="text" id="add-guest" placeholder="הוסף אורח / חניך חד-פעמי לדיווח זה..." class="flex-1 px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-sm">
+          <button type="button" onclick="addGuestStudent()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 rounded-xl text-sm whitespace-nowrap">+ אורח</button>
         </div>
         <div id="students-box" class="space-y-3"></div>
         <p id="form-msg" class="hidden text-center text-sm font-bold p-3 rounded-xl"></p>
@@ -320,12 +314,9 @@
     }
 
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const isRosterRequest = r => r.activityType === 'בקשת הוספת חניך' || r.activityType === 'בקשת הסרת חניך' || String(r.notes || '').includes('[ממתין לאישור]') || String(r.notes || '').includes('[ממתין להסרה]');
-    const isPendingAdd = r => String(r.notes || '').includes('[ממתין לאישור]') || r.activityType === 'בקשת הוספת חניך';
-    const isPendingRemove = r => String(r.notes || '').includes('[ממתין להסרה]') || r.activityType === 'בקשת הסרת חניך';
-    const isAdminAction = r => r.activityType === 'רישום חניך' || r.status === 'רישום' || r.status === 'מחיקה' || isRosterRequest(r);
+    const isAdminAction = r => r.activityType === 'רישום חניך' || r.status === 'רישום' || r.status === 'מחיקה';
     const isFollowUp = r => String(r.notes || '').includes('[מעקב]') && !String(r.notes || '').includes('[טופל]');
-    const isKidNotify = r => !isRosterRequest(r) && String(r.notes || '').includes('[יידוע רכזת]') && !String(r.notes || '').includes('[טופל]');
+    const isKidNotify = r => String(r.notes || '').includes('[יידוע רכזת]') && !String(r.notes || '').includes('[טופל]');
     const statusBadge = st => st === 'נוכח' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : st === 'איחור' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-red-100 text-red-800 border-red-200';
     const weekKey = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().split('T')[0]; };
 
@@ -351,10 +342,9 @@
         const out = {};
         Object.entries(raw || {}).forEach(([g, ov]) => {
           const k = normGrade(g);
-          out[k] = out[k] || { added: [], removed: [], pendingRemove: [], ts: {} };
+          out[k] = out[k] || { added: [], removed: [], ts: {} };
           (ov?.added || []).forEach(n => { const nn = normName(n); if (nn && !out[k].added.includes(nn)) out[k].added.push(nn); });
           (ov?.removed || []).forEach(n => { const nn = normName(n); if (nn && !out[k].removed.includes(nn)) out[k].removed.push(nn); });
-          (ov?.pendingRemove || []).forEach(n => { const nn = normName(n); if (nn && !out[k].pendingRemove.includes(nn)) out[k].pendingRemove.push(nn); });
           out[k].ts = { ...(ov?.ts || {}) };
         });
         return out;
@@ -366,32 +356,10 @@
       const g = normGrade(grade), n = normName(name);
       if (!g || !n) return;
       const custom = getCustomRoster();
-      custom[g] = custom[g] || { added: [], removed: [], pendingRemove: [], ts: {} };
+      custom[g] = custom[g] || { added: [], removed: [], ts: {} };
       custom[g].added = custom[g].added.filter(x => normName(x) !== n);
-      custom[g].pendingRemove = custom[g].pendingRemove.filter(x => normName(x) !== n);
       if (!custom[g].removed.some(x => normName(x) === n)) custom[g].removed.push(n);
       custom[g].ts[n] = { action: 'removed', at: Date.now() };
-      setCustomRoster(custom);
-    }
-
-    function markRosterPendingRemove(grade, name) {
-      const g = normGrade(grade), n = normName(name);
-      if (!g || !n) return;
-      const custom = getCustomRoster();
-      custom[g] = custom[g] || { added: [], removed: [], pendingRemove: [], ts: {} };
-      if (!custom[g].removed.some(x => normName(x) === n) && !custom[g].pendingRemove.some(x => normName(x) === n)) {
-        custom[g].pendingRemove.push(n);
-      }
-      custom[g].ts[n] = { action: 'pendingRemove', at: Date.now() };
-      setCustomRoster(custom);
-    }
-
-    function clearRosterPendingRemove(grade, name) {
-      const g = normGrade(grade), n = normName(name);
-      if (!g || !n) return;
-      const custom = getCustomRoster();
-      if (!custom[g]) return;
-      custom[g].pendingRemove = (custom[g].pendingRemove || []).filter(x => normName(x) !== n);
       setCustomRoster(custom);
     }
 
@@ -399,9 +367,8 @@
       const g = normGrade(grade), n = normName(name);
       if (!g || !n) return;
       const custom = getCustomRoster();
-      custom[g] = custom[g] || { added: [], removed: [], pendingRemove: [], ts: {} };
+      custom[g] = custom[g] || { added: [], removed: [], ts: {} };
       custom[g].removed = custom[g].removed.filter(x => normName(x) !== n);
-      custom[g].pendingRemove = custom[g].pendingRemove.filter(x => normName(x) !== n);
       if (!custom[g].added.some(x => normName(x) === n)) custom[g].added.push(n);
       custom[g].ts[n] = { action: 'added', at: Date.now() };
       setCustomRoster(custom);
@@ -452,30 +419,17 @@
       return out;
     }
 
-    function getPendingRequests() {
-      const adds = records.filter(isPendingAdd).map(r => ({ ...r, reqType: 'add' }));
-      const rems = records.filter(isPendingRemove).map(r => ({ ...r, reqType: 'remove' }));
-      const dedup = new Map();
-      [...adds, ...rems].forEach(r => {
-        const key = `${r.reqType}|${normKey(r.grade, r.student)}`;
-        const prev = dedup.get(key);
-        if (!prev || (Number(r.rowIndex) || 0) >= (Number(prev.rowIndex) || 0)) dedup.set(key, r);
-      });
-      return [...dedup.values()];
-    }
-
     function getKidsAlertFingerprint() {
       const miss = getMissing3WeeksList().map(x => `m:${normGrade(x.grade)}:${normName(x.name)}`);
       const notif = records.filter(isKidNotify).map(r => `n:${r.rowIndex || ''}:${normGrade(r.grade)}:${normName(r.student)}:${toISO(r.date)}`);
-      const reqs = getPendingRequests().map(r => `r:${r.reqType}:${r.rowIndex || ''}:${normGrade(r.grade)}:${normName(r.student)}`);
-      return [...miss, ...notif, ...reqs].sort().join('|');
+      return [...miss, ...notif].sort().join('|');
     }
     function updateKidsBadge() {
       const badge = document.getElementById('kids-badge');
       if (!badge) return;
       const fp = getKidsAlertFingerprint();
       const seen = localStorage.getItem(SEEN_ALERTS_KEY) || '';
-      const count = getMissing3WeeksList().length + records.filter(isKidNotify).length + getPendingRequests().length;
+      const count = getMissing3WeeksList().length + records.filter(isKidNotify).length;
       const show = count > 0 && fp !== seen;
       badge.textContent = count > 9 ? '9+' : String(count);
       badge.classList.toggle('hidden', !show);
@@ -622,17 +576,9 @@
       const grade = normGrade(g);
       if (!grade) return [];
       const custom = getCustomRoster();
-      const ov = custom[grade] || { added: [], removed: [], pendingRemove: [], ts: {} };
-      const removed = new Set([
-        ...(ov.removed || []).map(normName).filter(Boolean),
-        ...(ov.pendingRemove || []).map(normName).filter(Boolean)
-      ]);
+      const ov = custom[grade] || { added: [], removed: [], ts: {} };
+      const removed = new Set((ov.removed || []).map(normName).filter(Boolean));
       const added = new Set((ov.added || []).map(normName).filter(Boolean));
-
-      records.forEach(r => {
-        if (normGrade(r.grade) !== grade || !r.student) return;
-        if (isPendingRemove(r)) removed.add(normName(r.student));
-      });
 
       const latestActionByKid = new Map();
       records.forEach((r, idx) => {
@@ -667,69 +613,25 @@
 
     function loadRoster() {
       const g = document.getElementById('grade-select').value;
-      roster = getGradeRosterNames(g).map(name => ({ name, status: 'נוכח', notes: '', notifyAdmin: false, isNew: false }));
+      roster = getGradeRosterNames(g).map(name => ({ name, status: 'נוכח', notes: '', notifyAdmin: false, isGuest: false }));
       renderRoster(); saveDraft();
     }
 
-    async function removeRosterStudentAt(index) {
-      const s = roster[index];
-      if (!s) return;
-      const g = normGrade(document.getElementById('grade-select').value);
-      const name = normName(s.name);
+    function addGuestStudent() {
+      const inp = document.getElementById('add-guest');
+      const name = normName(inp.value);
+      if (!name) return;
+      roster.push({ name, status: 'נוכח', notes: '[חד-פעמי]', notifyAdmin: false, isGuest: true });
+      inp.value = '';
+      renderRoster();
+      saveDraft();
+    }
+
+    function removeGuestAt(index) {
+      if (!roster[index]?.isGuest) return;
       roster.splice(index, 1);
       renderRoster();
       saveDraft();
-      if (!g || !name) return;
-
-      if (role === 'admin') {
-        markRosterRemoved(g, name);
-        await syncRosterAction(g, name, 'מחיקה');
-        return;
-      }
-
-      markRosterPendingRemove(g, name);
-      const guide = document.getElementById('guide-name').value.trim() || 'מדריך';
-      const date = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' });
-      const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
-      const reqRec = {
-        date, time, grade: g, guide, student: name, status: 'מחיקה',
-        activityType: 'בקשת הסרת חניך',
-        notes: `[ממתין להסרה] בקשת הסרה ע"י ${guide}`
-      };
-      records = [
-        ...records.filter(r => !(isPendingRemove(r) && normGrade(r.grade) === g && normName(r.student) === name)),
-        reqRec
-      ];
-      updateKidsBadge();
-      await postToSheet({ action: 'pendingKidAlert', records: [reqRec], actorName: guide });
-    }
-
-    async function addStudent(isNew) {
-      const inp = document.getElementById(isNew ? 'add-once' : 'add-reg');
-      const name = normName(inp.value); if (!name) return;
-      const g = normGrade(document.getElementById('grade-select').value);
-      const needsApproval = isNew || role !== 'admin';
-      if (!needsApproval && g) {
-        markRosterAdded(g, name);
-      }
-      roster.push({ name, status: 'נוכח', notes: '', notifyAdmin: needsApproval, isNew: needsApproval });
-      inp.value = ''; renderRoster(); saveDraft();
-      if (needsApproval && g) {
-        const guide = document.getElementById('guide-name').value.trim() || 'מדריך';
-        const date = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' });
-        const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
-        const alertRec = {
-          date, time, grade: g, guide, student: name, status: 'נוכח',
-          activityType: 'בקשת הוספת חניך',
-          notes: `[ממתין לאישור] בקשת הוספה ע"י ${guide}`
-        };
-        records = [
-          ...records.filter(r => !(isPendingAdd(r) && normGrade(r.grade) === g && normName(r.student) === name)),
-          alertRec
-        ];
-        updateKidsBadge();
-        await postToSheet({ action: 'pendingKidAlert', records: [alertRec], actorName: guide });
-      }
     }
 
     function setAllRoster(st) { roster.forEach(s => s.status = st); renderRoster(); saveDraft(); }
@@ -755,14 +657,14 @@
       updateRosterCounter();
       const q = (document.getElementById('roster-search').value || '').trim().toLowerCase();
       document.getElementById('students-box').innerHTML = roster.map((s, i) => ({s,i})).filter(({s}) => !q || s.name.toLowerCase().includes(q)).map(({s,i}) => `
-        <div class="p-3.5 rounded-xl border ${s.isNew ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'} space-y-2.5">
+        <div class="p-3.5 rounded-xl border ${s.isGuest ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'} space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-bold text-base">${esc(s.name)} ${s.isNew ? '<span class="text-xs bg-amber-200 px-2 py-0.5 rounded-full mr-1">ממתין לאישור</span>' : ''}</div>
-            <button type="button" onclick="removeRosterStudentAt(${i})" class="text-xs font-bold text-red-600 px-2.5 py-1 rounded-lg bg-red-50 border border-red-200">הסר</button>
+            <div class="font-bold text-base">${esc(s.name)} ${s.isGuest ? '<span class="text-xs bg-amber-200 px-2 py-0.5 rounded-full mr-1">חד-פעמי</span>' : ''}</div>
+            ${s.isGuest ? `<button type="button" onclick="removeGuestAt(${i})" class="text-xs font-bold text-red-600 px-2.5 py-1 rounded-lg bg-red-50 border border-red-200">הסר אורח</button>` : ''}
           </div>
           <div class="flex flex-wrap items-center gap-2">
             ${['נוכח','איחור','חסר'].map(st => `<button type="button" onclick="roster[${i}].status='${st}';renderRoster();saveDraft();pulseEl(document.getElementById('rb-${i}-${st}'))" id="rb-${i}-${st}" class="px-4 py-2 rounded-xl text-sm font-extrabold border ${s.status===st ? (st==='נוכח'?'bg-emerald-600 text-white border-emerald-600':st==='איחור'?'bg-amber-500 text-white border-amber-500':'bg-red-600 text-white border-red-600') : 'bg-white text-slate-700 border-slate-300'}">${st}</button>`).join('')}
-            <input type="text" value="${esc(s.notes)}" oninput="roster[${i}].notes=this.value;saveDraft()" placeholder="הערה לחניך" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <input type="text" value="${esc(s.isGuest ? s.notes.replace('[חד-פעמי]','').trim() : s.notes)}" oninput="roster[${i}].notes=(roster[${i}].isGuest?'[חד-פעמי] ':'')+this.value;saveDraft()" placeholder="הערה לחניך" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
             <label class="flex items-center gap-2 text-sm font-bold text-blue-950 bg-blue-50 px-3 py-2 rounded-xl border border-blue-200 cursor-pointer shrink-0">
               <input type="checkbox" class="w-4 h-4" ${s.notifyAdmin ? 'checked' : ''} onchange="roster[${i}].notifyAdmin=this.checked;saveDraft()"> יידע רכזת
             </label>
@@ -784,7 +686,7 @@
       let activityType = document.getElementById('activity-type').value;
       if (activityType === 'אחר') activityType = 'אחר: ' + (document.getElementById('other-activity').value.trim() || 'אחר');
       if (!grade || !roster.length) return alert('בחר שכבה והוסף חניכים.');
-      const missingNotifyNote = roster.find(s => s.notifyAdmin && !s.notes.trim());
+      const missingNotifyNote = roster.find(s => s.notifyAdmin && !s.notes.replace('[חד-פעמי]','').trim());
       if (missingNotifyNote) return alert(`חובה לכתוב הערה עבור "${missingNotifyNote.name}" כשמסמנים יידוע רכזת.`);
       const dup = records.some(r => !isAdminAction(r) && toISO(r.date) === rawDate && normGrade(r.grade) === grade && r.activityType === activityType);
       if (dup && !confirm('כבר קיים דיווח לאותה שכבה, תאריך וסוג פעילות. לשלוח בכל זאת?')) return;
@@ -797,7 +699,7 @@
         }
         const recs = roster.map(s => ({
           date, time, grade, guide, student: s.name, status: s.status, activityType,
-          notes: `${s.isNew ? '[ממתין לאישור] ' : ''}${s.notifyAdmin ? '[יידוע רכזת] ' : ''}${s.notes}`.trim()
+          notes: `${s.isGuest ? '[חד-פעמי] ' : ''}${s.notifyAdmin ? '[יידוע רכזת] ' : ''}${s.notes.replace('[חד-פעמי]','').trim()}`.trim()
         }));
         records = [...records, ...recs];
         clearDraft();
@@ -970,32 +872,12 @@
       ).join('');
     }
 
-    function renderRequestsHtml(reqs) {
-      if (!reqs.length) return '';
-      return `<div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-300 text-sm text-blue-950 space-y-2">
-        <div class="font-extrabold">בקשות עדכון רשימה לאישור צוות בוגר:</div>
-        ${reqs.map(r => {
-          const isRem = r.reqType === 'remove';
-          return `<div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-xl border">
-            <div>
-              <span class="text-xs px-2 py-0.5 rounded-full font-bold ml-1 ${isRem ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}">${isRem ? 'בקשת הסרה' : 'בקשת הוספה'}</span>
-              <b>${esc(r.student)}</b> (שכבה ${esc(r.grade)} · ${esc(r.guide)})
-            </div>
-            <div class="flex gap-1.5">
-              <button type="button" onclick="resolveRosterRequest('${r.reqType}','${esc(r.grade)}','${esc(r.student)}',${Number(r.rowIndex)||0},true)" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">אשר</button>
-              <button type="button" onclick="resolveRosterRequest('${r.reqType}','${esc(r.grade)}','${esc(r.student)}',${Number(r.rowIndex)||0},false)" class="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-bold">דחה</button>
-            </div>
-          </div>`;
-        }).join('')}
-      </div>`;
-    }
-
     function renderDash() {
       renderMissingDayBar();
       const range = document.getElementById('f-range').value, month = document.getElementById('f-month').value, exactDate = document.getElementById('f-date').value;
       const gF = normGrade(document.getElementById('f-grade').value), sF = document.getElementById('f-search').value.trim().toLowerCase();
-      const filt = records.filter(r => inRange(r, range, month, exactDate) && (!gF || normGrade(r.grade) === gF) && (!sF || `${r.student} ${r.guide} ${r.notes} ${r.activityType}`.toLowerCase().includes(sF)) && (!alertsOnly || isFollowUp(r) || isKidNotify(r) || isRosterRequest(r)));
-      const att = filt.filter(r => !isAdminAction(r)), adm = filt.filter(r => isAdminAction(r) && !isRosterRequest(r));
+      const filt = records.filter(r => inRange(r, range, month, exactDate) && (!gF || normGrade(r.grade) === gF) && (!sF || `${r.student} ${r.guide} ${r.notes} ${r.activityType}`.toLowerCase().includes(sF)) && (!alertsOnly || isFollowUp(r) || isKidNotify(r)));
+      const att = filt.filter(r => !isAdminAction(r)), adm = filt.filter(r => isAdminAction(r));
       const p = att.filter(r => r.status === 'נוכח').length;
       document.getElementById('kpi-rate').textContent = (att.length ? Math.round(p/att.length*100) : 0) + '%';
       document.getElementById('kpi-count').textContent = groupByReport(att).length;
@@ -1005,9 +887,8 @@
       const spRecent = records.filter(r => !isAdminAction(r) && String(r.notes||'').includes('[מיוחד:') && toISO(r.date) >= cutoff3d).length;
       document.getElementById('kpi-sp').textContent = spRecent;
 
-      const follow = records.filter(isFollowUp), notifyKids = records.filter(isKidNotify), reqs = getPendingRequests();
+      const follow = records.filter(isFollowUp), notifyKids = records.filter(isKidNotify);
       document.getElementById('alerts-box').innerHTML = [
-        renderRequestsHtml(reqs),
         ...notifyKids.map(r => `<div class="p-3 rounded-xl bg-red-50 border border-red-300 flex items-center justify-between text-sm"><div><b>ליידוע צוות בוגר (${esc(r.grade)} · ${esc(formatDateDisplay(r.date))}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`),
         ...follow.map(r => `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between text-sm"><div><b>מעקב (${esc(r.grade)} · ${esc(formatDateDisplay(r.date))}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`)
       ].join('');
@@ -1058,13 +939,11 @@
     function renderKidsTab() {
       const gF = normGrade(document.getElementById('k-grade').value), q = document.getElementById('k-search').value.trim().toLowerCase();
       const att = records.filter(r => !isAdminAction(r));
-      const reqs = getPendingRequests().filter(r => (!gF || normGrade(r.grade) === gF) && (!q || String(r.student||'').toLowerCase().includes(q)));
       const missing3w = getMissing3WeeksList().filter(x => (!gF || normGrade(x.grade) === gF) && (!q || x.name.toLowerCase().includes(q)));
       const notifyList = att.filter(isKidNotify).filter(r => (!gF || normGrade(r.grade) === gF) && (!q || String(r.student||'').toLowerCase().includes(q)));
       const cutoff30 = new Date(Date.now() - 30*86400000).toISOString().split('T')[0];
 
       document.getElementById('kids-alerts').innerHTML = [
-        renderRequestsHtml(reqs),
         notifyList.length ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-sm text-amber-950"><b>הודעות ליידוע צוות בוגר:</b> ${notifyList.map(r => `${esc(r.student)} (${esc(r.grade)} · ${esc(formatDateDisplay(r.date))})`).join(', ')}</div>` : '',
         missing3w.length ? `<div class="p-3 rounded-xl bg-red-50 border border-red-300 text-sm text-red-900"><b>לא הגיעו 3 שבועות:</b> ${missing3w.map(x => `${esc(x.name)} (${esc(x.grade)})`).join(', ')}</div>` : ''
       ].join('');
@@ -1109,51 +988,6 @@
           </div>`;
       }).join('');
       updateKidsBadge();
-    }
-
-    async function resolveRosterRequest(reqType, grade, name, rowIndex, approved) {
-      const cleanGrade = normGrade(grade), cleanName = normName(name);
-      const isRem = reqType === 'remove';
-
-      if (approved) {
-        if (isRem) {
-          markRosterRemoved(cleanGrade, cleanName);
-          await syncRosterAction(cleanGrade, cleanName, 'מחיקה');
-        } else {
-          markRosterAdded(cleanGrade, cleanName);
-          await syncRosterAction(cleanGrade, cleanName, 'רישום');
-        }
-      } else if (isRem) {
-        clearRosterPendingRemove(cleanGrade, cleanName);
-      }
-
-      const newTag = approved ? '[מאושר]' : '[נדחה]';
-      records = records.map(r => {
-        const match = (rowIndex && Number(r.rowIndex) === Number(rowIndex)) ||
-          (!rowIndex && normGrade(r.grade) === cleanGrade && normName(r.student) === cleanName && (isRem ? isPendingRemove(r) : isPendingAdd(r)));
-        if (!match) return r;
-        return {
-          ...r,
-          status: approved ? (isRem ? 'מחיקה' : 'רישום') : 'נדחה',
-          notes: `${newTag} ${approved ? (isRem ? 'הסרה אושרה' : 'הוספה אושרה') : 'הבקשה נדחתה'} (${currentAdminName || 'צוות בוגר'})`
-        };
-      });
-
-      if (rowIndex) {
-        await postToSheet({
-          action: 'update',
-          rowIndex,
-          status: approved ? (isRem ? 'מחיקה' : 'רישום') : 'נדחה',
-          notes: `${newTag} ${approved ? (isRem ? 'הסרה אושרה' : 'הוספה אושרה') : 'הבקשה נדחתה'} (${currentAdminName || 'צוות בוגר'})`,
-          adminPassword: currentAdminPass,
-          actorName: currentAdminName
-        });
-      }
-
-      if (!document.getElementById('tab-view-form').classList.contains('hidden') && normGrade(document.getElementById('grade-select').value) === cleanGrade) {
-        loadRoster();
-      }
-      renderKidsTab(); renderDash();
     }
 
     document.addEventListener('click', e => {
