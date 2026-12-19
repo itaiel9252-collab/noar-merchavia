@@ -94,6 +94,10 @@
           <input type="date" id="activity-date" onchange="saveDraft()" class="px-3 py-2.5 rounded-xl border border-slate-300">
         </div>
         <input type="text" id="other-activity" oninput="saveDraft()" placeholder="פרט סוג פעילות..." class="hidden w-full px-3 py-2.5 rounded-xl border border-blue-300 bg-blue-50">
+        <div id="roster-counter" class="bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span class="font-extrabold text-blue-950" id="counter-main">0 / 0 הגיעו</span>
+          <span class="text-xs sm:text-sm text-slate-700" id="counter-breakdown">נוכח: 0 · איחור: 0 · חסר: 0</span>
+        </div>
         <div class="flex flex-wrap gap-2">
           <input type="text" id="roster-search" oninput="renderRoster()" placeholder="חיפוש חניך..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
           <button type="button" onclick="setAllRoster('נוכח')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">כולם הגיעו</button>
@@ -109,7 +113,7 @@
             <button type="button" onclick="addStudent(true)" class="bg-amber-500 text-white font-bold px-3.5 rounded-xl text-sm">+ חדש</button>
           </div>
         </div>
-        <div id="students-box" class="space-y-2.5"></div>
+        <div id="students-box" class="space-y-3"></div>
         <p id="form-msg" class="hidden text-center text-sm font-bold p-3 rounded-xl"></p>
         <button type="button" id="send-btn" onclick="sendReport()" class="w-full bg-blue-900 hover:bg-blue-800 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl shadow-md">שלח דיווח</button>
       </section>
@@ -338,17 +342,56 @@
     function getCustomRoster() { try { return JSON.parse(localStorage.getItem(ROSTER_KEY) || '{}'); } catch { return {}; } }
     function setCustomRoster(obj) { localStorage.setItem(ROSTER_KEY, JSON.stringify(obj)); }
 
+    function applyRosterOverridesToRecords(list) {
+      const custom = getCustomRoster();
+      const map = new Map();
+      list.forEach((r, idx) => {
+        const key = `${r.grade}|${String(r.student || '').trim()}`;
+        if (r.status === 'רישום' || r.status === 'מחיקה') {
+          const prev = map.get(key);
+          const rRow = Number(r.rowIndex) || 0;
+          const pRow = prev ? (Number(prev.rowIndex) || 0) : 0;
+          if (!prev || rRow >= pRow) map.set(key, { status: r.status, idx });
+        }
+      });
+      const out = list.filter(r => {
+        if (!r.student) return true;
+        const g = r.grade;
+        const name = String(r.student).trim();
+        const ov = custom[g];
+        if (r.status === 'רישום' || r.status === 'מחיקה') {
+          if (ov?.added?.includes(name) && r.status === 'מחיקה') return false;
+          if (ov?.removed?.includes(name) && r.status === 'רישום') return false;
+          const latest = map.get(`${g}|${name}`);
+          if (latest && latest.status !== r.status) return false;
+        }
+        return true;
+      });
+      Object.entries(custom).forEach(([g, ov]) => {
+        (ov.added || []).forEach(name => {
+          const exists = out.some(r => r.grade === g && String(r.student || '').trim() === name && (r.status === 'רישום' || r.status === 'מחיקה'));
+          if (!exists) out.push({ date: todayISO().split('-').reverse().join('/'), time: '', grade: g, guide: 'מקומי', student: name, status: 'רישום', activityType: 'רישום חניך', notes: '[רשימה קבועה]' });
+        });
+        (ov.removed || []).forEach(name => {
+          const exists = out.some(r => r.grade === g && String(r.student || '').trim() === name && r.status === 'מחיקה');
+          if (!exists) out.push({ date: todayISO().split('-').reverse().join('/'), time: '', grade: g, guide: 'מקומי', student: name, status: 'מחיקה', activityType: 'רישום חניך', notes: '[רשימה קבועה]' });
+        });
+      });
+      return out;
+    }
+
     function getKidsAlertFingerprint() {
       const miss = getMissing3WeeksList().map(x => `m:${x.grade}:${x.name}`);
       const notif = records.filter(isKidNotify).map(r => `n:${r.rowIndex || ''}:${r.grade}:${r.student}:${toISO(r.date)}`);
-      return [...miss, ...notif].sort().join('|');
+      const pend = records.filter(isPendingNew).map(r => `p:${r.rowIndex || ''}:${r.grade}:${r.student}`);
+      return [...miss, ...notif, ...pend].sort().join('|');
     }
     function updateKidsBadge() {
       const badge = document.getElementById('kids-badge');
       if (!badge) return;
       const fp = getKidsAlertFingerprint();
       const seen = localStorage.getItem(SEEN_ALERTS_KEY) || '';
-      const count = getMissing3WeeksList().length + records.filter(isKidNotify).length;
+      const count = getMissing3WeeksList().length + records.filter(isKidNotify).length + records.filter(isPendingNew).length;
       const show = count > 0 && fp !== seen;
       badge.textContent = count > 9 ? '9+' : String(count);
       badge.classList.toggle('hidden', !show);
@@ -477,7 +520,7 @@
         if (!res.ok) return;
         const data = await res.json();
         if (!Array.isArray(data)) return;
-        records = data;
+        records = applyRosterOverridesToRecords(data);
         updateKidsBadge();
         if (forceRender) {
           if (role === 'admin') { renderDash(); renderGradesTab(); renderKidsTab(); }
@@ -490,10 +533,24 @@
       const custom = getCustomRoster();
       const removed = new Set((custom[g]?.removed || []).map(x => x.trim()));
       const added = (custom[g]?.added || []).map(x => x.trim());
+      const latestSyncByKid = {};
+      records
+        .filter(r => r.grade === g && r.student && (r.status === 'רישום' || r.status === 'מחיקה'))
+        .forEach(r => {
+          const n = String(r.student).trim();
+          const prev = latestSyncByKid[n];
+          const rRow = Number(r.rowIndex) || 0;
+          const pRow = prev ? (Number(prev.rowIndex) || 0) : 0;
+          if (!prev || rRow >= pRow) latestSyncByKid[n] = r;
+        });
       const fromSheet = records
-        .filter(r => r.grade === g && r.student && r.status !== 'מחיקה' && !String(r.notes || '').includes('[חד-פעמי]') && !isPendingNew(r))
+        .filter(r => r.grade === g && r.student && !isAdminAction(r) && !String(r.notes || '').includes('[חד-פעמי]') && !isPendingNew(r))
         .map(r => String(r.student).trim());
-      return [...new Set([...fromSheet, ...added])].filter(n => n && !removed.has(n)).sort((a,b) => a.localeCompare(b,'he'));
+      const syncedAdded = Object.entries(latestSyncByKid).filter(([,r]) => r.status === 'רישום').map(([n]) => n);
+      const syncedRemoved = new Set(Object.entries(latestSyncByKid).filter(([,r]) => r.status === 'מחיקה').map(([n]) => n));
+      return [...new Set([...fromSheet, ...syncedAdded, ...added])]
+        .filter(n => n && !removed.has(n) && !syncedRemoved.has(n))
+        .sort((a,b) => a.localeCompare(b,'he'));
     }
 
     function loadRoster() {
@@ -501,19 +558,29 @@
       roster = getGradeRosterNames(g).map(name => ({ name, status: 'נוכח', notes: '', notifyAdmin: false, isNew: false }));
       renderRoster(); saveDraft();
     }
-    function addStudent(isNew) {
+    async function addStudent(isNew) {
       const inp = document.getElementById(isNew ? 'add-once' : 'add-reg');
       const name = inp.value.trim(); if (!name) return;
       const g = document.getElementById('grade-select').value;
-      if (!isNew && g) {
+      const needsApproval = isNew || role !== 'admin';
+      if (!needsApproval && g) {
         const custom = getCustomRoster();
         custom[g] = custom[g] || { added: [], removed: [] };
         custom[g].removed = custom[g].removed.filter(x => x !== name);
         if (!custom[g].added.includes(name)) custom[g].added.push(name);
         setCustomRoster(custom);
       }
-      roster.push({ name, status: 'נוכח', notes: '', notifyAdmin: false, isNew });
+      roster.push({ name, status: 'נוכח', notes: '', notifyAdmin: needsApproval, isNew: needsApproval });
       inp.value = ''; renderRoster(); saveDraft();
+      if (needsApproval && g) {
+        const guide = document.getElementById('guide-name').value.trim() || 'מדריך';
+        const date = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' });
+        const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
+        const alertRec = { date, time, grade: g, guide, student: name, status: 'נוכח', activityType: 'בקשת הוספת חניך', notes: `[ממתין לאישור] [יידוע רכזת] בקשת הוספה ע"י ${guide}` };
+        records = [...records, alertRec];
+        updateKidsBadge();
+        await postToSheet({ action: 'pendingKidAlert', records: [alertRec], actorName: guide });
+      }
     }
     function setAllRoster(st) { roster.forEach(s => s.status = st); renderRoster(); saveDraft(); }
     function pulseEl(el) {
@@ -523,16 +590,31 @@
       el.classList.add('tap-shake');
       if (navigator.vibrate) navigator.vibrate(12);
     }
+    function updateRosterCounter() {
+      const total = roster.length;
+      const present = roster.filter(s => s.status === 'נוכח').length;
+      const late = roster.filter(s => s.status === 'איחור').length;
+      const absent = roster.filter(s => s.status === 'חסר').length;
+      const attended = present + late;
+      const mainEl = document.getElementById('counter-main');
+      const brEl = document.getElementById('counter-breakdown');
+      if (mainEl) mainEl.textContent = `${attended} / ${total} הגיעו`;
+      if (brEl) brEl.textContent = `נוכח: ${present} · איחור: ${late} · חסר: ${absent}`;
+    }
     function renderRoster() {
+      updateRosterCounter();
       const q = (document.getElementById('roster-search').value || '').trim().toLowerCase();
       document.getElementById('students-box').innerHTML = roster.map((s, i) => ({s,i})).filter(({s}) => !q || s.name.toLowerCase().includes(q)).map(({s,i}) => `
-        <div class="p-3 rounded-xl border ${s.isNew ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'} flex flex-wrap items-center justify-between gap-2">
-          <div class="font-bold">${esc(s.name)} ${s.isNew ? '<span class="text-xs bg-amber-200 px-2 py-0.5 rounded-full mr-1">ממתין לאישור</span>' : ''} <button type="button" onclick="roster.splice(${i},1);renderRoster();saveDraft()" class="text-xs text-red-600 mr-2">הסר</button></div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            ${['נוכח','איחור','חסר'].map(st => `<button type="button" onclick="roster[${i}].status='${st}';renderRoster();saveDraft();pulseEl(document.getElementById('rb-${i}-${st}'))" id="rb-${i}-${st}" class="px-3 py-1 rounded-lg text-xs font-bold border ${s.status===st ? (st==='נוכח'?'bg-emerald-600 text-white border-emerald-600':st==='איחור'?'bg-amber-500 text-white border-amber-500':'bg-red-600 text-white border-red-600') : 'bg-white text-slate-600'}">${st}</button>`).join('')}
-            <input type="text" value="${esc(s.notes)}" oninput="roster[${i}].notes=this.value;saveDraft()" placeholder="הערה לחניך" class="px-2 py-1 rounded-lg border text-xs w-32 bg-white">
-            <label class="flex items-center gap-1 text-xs font-bold text-blue-900 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200 cursor-pointer">
-              <input type="checkbox" ${s.notifyAdmin ? 'checked' : ''} onchange="roster[${i}].notifyAdmin=this.checked;saveDraft()"> יידע רכזת
+        <div class="p-3.5 rounded-xl border ${s.isNew ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'} space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-bold text-base">${esc(s.name)} ${s.isNew ? '<span class="text-xs bg-amber-200 px-2 py-0.5 rounded-full mr-1">ממתין לאישור</span>' : ''}</div>
+            <button type="button" onclick="roster.splice(${i},1);renderRoster();saveDraft()" class="text-xs font-bold text-red-600 px-2.5 py-1 rounded-lg bg-red-50 border border-red-200">הסר</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            ${['נוכח','איחור','חסר'].map(st => `<button type="button" onclick="roster[${i}].status='${st}';renderRoster();saveDraft();pulseEl(document.getElementById('rb-${i}-${st}'))" id="rb-${i}-${st}" class="px-4 py-2 rounded-xl text-sm font-extrabold border ${s.status===st ? (st==='נוכח'?'bg-emerald-600 text-white border-emerald-600':st==='איחור'?'bg-amber-500 text-white border-amber-500':'bg-red-600 text-white border-red-600') : 'bg-white text-slate-700 border-slate-300'}">${st}</button>`).join('')}
+            <input type="text" value="${esc(s.notes)}" oninput="roster[${i}].notes=this.value;saveDraft()" placeholder="הערה לחניך" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <label class="flex items-center gap-2 text-sm font-bold text-blue-950 bg-blue-50 px-3 py-2 rounded-xl border border-blue-200 cursor-pointer shrink-0">
+              <input type="checkbox" class="w-4 h-4" ${s.notifyAdmin ? 'checked' : ''} onchange="roster[${i}].notifyAdmin=this.checked;saveDraft()"> יידע רכזת
             </label>
           </div>
         </div>`).join('');
@@ -783,11 +865,13 @@
     async function syncRosterAction(grade, student, status) {
       const date = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' });
       const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
+      const rec = { date, time, grade, guide: currentAdminName || 'צוות בוגר', student, status, activityType: 'רישום חניך', notes: '[רשימה קבועה]' };
+      records = [...records.filter(r => !(r.grade === grade && String(r.student||'').trim() === student && (r.status === 'רישום' || r.status === 'מחיקה'))), rec];
       await postToSheet({
         action: 'rosterSync',
         adminPassword: currentAdminPass,
         actorName: currentAdminName || 'צוות בוגר',
-        records: [{ date, time, grade, guide: currentAdminName || 'צוות בוגר', student, status, activityType: 'רישום חניך', notes: '[רשימה קבועה]' }]
+        records: [rec]
       });
     }
 
@@ -812,11 +896,13 @@
     function renderKidsTab() {
       const gF = document.getElementById('k-grade').value, q = document.getElementById('k-search').value.trim().toLowerCase();
       const att = records.filter(r => !isAdminAction(r) && !isPendingNew(r));
+      const pendingKids = records.filter(isPendingNew).filter(r => (!gF || r.grade === gF) && (!q || String(r.student||'').toLowerCase().includes(q)));
       const missing3w = getMissing3WeeksList().filter(x => (!gF || x.grade === gF) && (!q || x.name.toLowerCase().includes(q)));
       const notifyList = att.filter(isKidNotify).filter(r => (!gF || r.grade === gF) && (!q || String(r.student||'').toLowerCase().includes(q)));
       const cutoff30 = new Date(Date.now() - 30*86400000).toISOString().split('T')[0];
 
       document.getElementById('kids-alerts').innerHTML = [
+        pendingKids.length ? `<div class="p-3 rounded-xl bg-blue-50 border border-blue-300 text-sm text-blue-950 space-y-2"><div class="font-bold">בקשות הוספת חניך לאישור צוות בוגר:</div>${pendingKids.map(r => `<div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2 rounded-lg border"><span><b>${esc(r.student)}</b> (שכבה ${esc(r.grade)} · ${esc(r.guide)})</span><button type="button" onclick="approvePendingRosterKid('${esc(r.grade)}','${esc(r.student)}',${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">אשר לקבועה ✓</button></div>`).join('')}</div>` : '',
         notifyList.length ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-sm text-amber-950"><b>הודעות ליידוע צוות בוגר:</b> ${notifyList.map(r => `${esc(r.student)} (${esc(r.grade)} · ${esc(formatDateDisplay(r.date))})`).join(', ')}</div>` : '',
         missing3w.length ? `<div class="p-3 rounded-xl bg-red-50 border border-red-300 text-sm text-red-900"><b>לא הגיעו 3 שבועות:</b> ${missing3w.map(x => `${esc(x.name)} (${esc(x.grade)})`).join(', ')}</div>` : ''
       ].join('');
@@ -861,6 +947,20 @@
           </div>`;
       }).join('');
       updateKidsBadge();
+    }
+
+    async function approvePendingRosterKid(grade, name, rowIndex, notes) {
+      const custom = getCustomRoster(); custom[grade] = custom[grade] || { added: [], removed: [] };
+      custom[grade].removed = custom[grade].removed.filter(x => x !== name);
+      if (!custom[grade].added.includes(name)) custom[grade].added.push(name);
+      setCustomRoster(custom);
+      records = records.map(r => {
+        const match = (rowIndex && Number(r.rowIndex) === Number(rowIndex)) || (!rowIndex && r.grade === grade && String(r.student||'').trim() === name && isPendingNew(r));
+        return match ? { ...r, notes: String(r.notes || notes || '').replace('[ממתין לאישור]', '[מאושר]').replace('[יידוע רכזת]', '[טופל]') } : r;
+      });
+      await syncRosterAction(grade, name, 'רישום');
+      if (rowIndex) await postToSheet({ action: 'update', rowIndex, notes: notes.replace('[ממתין לאישור]', '[מאושר]').replace('[יידוע רכזת]', '[טופל]'), adminPassword: currentAdminPass, actorName: currentAdminName });
+      renderKidsTab(); renderDash();
     }
 
     document.addEventListener('click', e => {
