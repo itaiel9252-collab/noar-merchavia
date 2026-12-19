@@ -123,7 +123,7 @@
           <label class="text-sm font-bold">שם מדריך:</label>
           <input type="text" id="mine-filter" oninput="renderMine()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
-        <div id="mine-list" class="space-y-3.5"></div>
+        <div id="mine-list" class="space-y-4"></div>
       </section>
 
       <section id="tab-view-grades" class="hidden space-y-4">
@@ -137,7 +137,7 @@
         </div>
         <div id="g-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
         <div id="g-charts" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-        <div id="g-reports" class="space-y-3.5"></div>
+        <div id="g-reports" class="space-y-4"></div>
       </section>
 
       <section id="tab-view-kids" class="hidden space-y-4">
@@ -201,8 +201,8 @@
           <div id="stats-bars" class="hidden p-4 pt-0 grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
 
-        <div id="dash-att" class="space-y-3.5"></div>
-        <div id="dash-adm" class="space-y-3.5 pt-4 border-t"></div>
+        <div id="dash-att" class="space-y-4"></div>
+        <div id="dash-adm" class="space-y-4 pt-4 border-t"></div>
       </section>
     </main>
   </div>
@@ -228,7 +228,7 @@
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwNCozGwgo3Wqztgc3lSLrz5m75SfQHh3rOnD7ep9s3Y1lqhUVLQMZKbUjT3oxgaaxJVQ/exec';
     const GUIDE_PASS = '1234';
     const DRAFT_KEY = 'noar_draft_v1', ROSTER_KEY = 'noar_roster_v1', SEEN_ALERTS_KEY = 'noar_seen_kids_alerts_v1', GUIDE_NAME_KEY = 'noar_guide';
-    let role = null, currentAdminName = '', currentAdminPass = '', roster = [], records = [], groupsMap = {};
+    let role = null, currentAdminName = '', currentAdminPass = '', roster = [], records = [], groupsMap = {}, repSeq = 0;
     let editRow = null, editStatus = 'נוכח', isSubmitting = false, alertsOnly = false;
 
     const todayISO = () => {
@@ -543,18 +543,19 @@
 
     function toggleDetails(id) {
       const det = document.getElementById('det-' + id);
-      const btn = document.getElementById('det-btn-' + id);
-      if (!det || !btn) return;
+      const btn = document.querySelector(`[data-rep-det-btn="${id}"]`);
+      if (!det) return;
       const hidden = det.classList.toggle('hidden');
-      btn.textContent = hidden ? 'פירוט ▼' : 'פירוט ▲';
+      if (btn) btn.textContent = hidden ? 'פירוט ▼' : 'פירוט ▲';
     }
 
     function shareReportWa(id) {
       const g = groupsMap[id]; if (!g) return alert('לא נמצא דיווח לשיתוף.');
+      const act = g.activityType || 'לא צוין';
       const present = g.items.filter(x => x.status === 'נוכח').map(x => x.student);
       const late = g.items.filter(x => x.status === 'איחור').map(x => x.student);
       const pRate = g.items.length ? Math.round(present.length / g.items.length * 100) : 0;
-      const lines = [`קן מרחביה · שכבה ${g.grade}`, `${g.activityType} · ${g.date} (${g.guide})`, `נוכחים (${present.length}/${g.items.length} · ${pRate}%): ${present.join(', ') || '—'}`];
+      const lines = [`קן מרחביה · שכבה ${g.grade}`, `${act} · ${g.date} (${g.guide})`, `נוכחים (${present.length}/${g.items.length} · ${pRate}%): ${present.join(', ') || '—'}`];
       if (late.length) lines.push(`איחרו: ${late.join(', ')}`);
       const text = lines.join('\n');
       const win = window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
@@ -566,35 +567,43 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
-    function cardHtml(g, id, mode) {
+    function cardHtml(g, mode) {
+      const id = 'rep_' + (++repSeq);
       groupsMap[id] = g;
       const isGuideMine = mode === 'guide';
       const canDelete = mode === 'admin';
+      const act = g.activityType || 'לא צוין';
       const tot = g.items.length, p = g.items.filter(x => x.status === 'נוכח').length, l = g.items.filter(x => x.status === 'איחור').length, a = g.items.filter(x => x.status === 'חסר').length;
       const pRate = tot ? Math.round(p / tot * 100) : 0, aRate = tot ? Math.round(a / tot * 100) : 0;
       const hasNotify = g.items.some(isKidNotify);
       return `
         <div class="bg-white rounded-2xl border ${!isGuideMine && hasNotify ? 'border-amber-400' : 'border-slate-200'} shadow-sm overflow-hidden">
-          <div class="p-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
+          <div class="p-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="font-extrabold text-blue-950">שכבה ${esc(g.grade)}</span>
-                <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold">${esc(g.activityType)}</span>
-                ${!isGuideMine && hasNotify ? '<span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">ליידוע צוות בוגר</span>' : ''}
-                <span class="text-xs text-slate-500">${esc(g.date)} • ${esc(g.time)}</span>
+                <span class="font-extrabold text-lg sm:text-xl text-blue-950">שכבה ${esc(g.grade)}</span>
+                <span class="text-xs sm:text-sm px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold">${esc(act)}</span>
+                ${!isGuideMine && hasNotify ? '<span class="text-xs px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">ליידוע צוות בוגר</span>' : ''}
+                <span class="text-sm text-slate-500">${esc(g.date)} • ${esc(g.time)}</span>
               </div>
-              <div class="text-xs text-slate-600 mt-1">מדריך: <b>${esc(g.guide)}</b>${!isGuideMine ? ` • סה"כ ${tot} (${p} נוכח, ${l} איחור, ${a} חסר)` : ''}</div>
-              ${!isGuideMine ? `<div class="flex flex-wrap gap-1.5 mt-2"><span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">נוכחות: ${pRate}%</span><span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">חיסור: ${aRate}%</span></div>` : ''}
+              <div class="text-sm text-slate-700">מדריך: <b>${esc(g.guide)}</b>${!isGuideMine ? ` • סה"כ ${tot} (${p} נוכח, ${l} איחור, ${a} חסר)` : ''}</div>
+              ${!isGuideMine ? `<div class="flex flex-wrap gap-2 pt-0.5"><span class="text-xs sm:text-sm px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">נוכחות: ${pRate}%</span><span class="text-xs sm:text-sm px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">חיסור: ${aRate}%</span></div>` : ''}
             </div>
             <div class="flex flex-wrap gap-2">
-              ${!isGuideMine ? `<button type="button" onclick="shareReportWa('${id}')" class="px-3 py-1.5 rounded-xl bg-green-600 text-white text-xs font-bold">ווצאפ</button><button type="button" onclick="shareReportPdf('${id}')" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold">PDF</button>` : ''}
-              ${canDelete ? `<button type="button" onclick="delGroup('${id}')" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-bold">מחק</button>` : ''}
-              <button type="button" id="det-btn-${id}" onclick="toggleDetails('${id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">פירוט ▼</button>
+              ${!isGuideMine ? `<button type="button" data-action="wa" data-rep-id="${id}" class="px-4 py-2 rounded-xl bg-green-600 text-white text-sm font-bold">ווצאפ</button><button type="button" data-action="pdf" data-rep-id="${id}" class="px-4 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-sm font-bold border border-emerald-200">PDF</button>` : ''}
+              ${canDelete ? `<button type="button" data-action="del" data-rep-id="${id}" class="px-4 py-2 rounded-xl bg-red-50 text-red-700 text-sm font-bold border border-red-200">מחק</button>` : ''}
+              <button type="button" data-action="det" data-rep-id="${id}" data-rep-det-btn="${id}" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-bold">פירוט ▼</button>
             </div>
           </div>
-          <div id="det-${id}" class="hidden border-t p-3 bg-slate-50 space-y-2">
+          <div id="det-${id}" class="hidden border-t p-4 bg-slate-50 space-y-2.5">
+            <div class="bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2.5 text-sm text-blue-950 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span><b>סוג פעילות:</b> ${esc(act)}</span>
+              <span><b>תאריך:</b> ${esc(g.date)}</span>
+              <span><b>שעה:</b> ${esc(g.time)}</span>
+              <span><b>מדריך:</b> ${esc(g.guide)}</span>
+            </div>
             ${g.items.map(r => `
-              <div class="bg-white p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div class="bg-white p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div class="flex flex-wrap items-center gap-2">
                   <b>${esc(r.student)}</b>
                   <span class="text-xs px-2 py-0.5 rounded-full border font-bold ${statusBadge(r.status)}">${esc(r.status)}</span>
@@ -602,9 +611,9 @@
                   <span class="text-xs text-slate-500">${esc(r.notes)}</span>
                 </div>
                 <div class="flex gap-1.5">
-                  ${canDelete && isKidNotify(r) ? `<button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button>` : ''}
-                  ${canDelete && isPendingNew(r) ? `<button type="button" onclick="approveNew(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold">אשר</button>` : ''}
-                  <button type="button" class="edit-btn px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-bold" data-row="${esc(r.rowIndex)}" data-status="${esc(r.status)}" data-notes="${esc(r.notes)}" data-name="${esc(r.student)}">ערוך</button>
+                  ${canDelete && isKidNotify(r) ? `<button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button>` : ''}
+                  ${canDelete && isPendingNew(r) ? `<button type="button" onclick="approveNew(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold">אשר</button>` : ''}
+                  <button type="button" class="edit-btn px-2.5 py-1 rounded bg-blue-50 text-blue-700 text-xs font-bold" data-row="${esc(r.rowIndex)}" data-status="${esc(r.status)}" data-notes="${esc(r.notes)}" data-name="${esc(r.student)}">ערוך</button>
                 </div>
               </div>`).join('')}
           </div>
@@ -631,7 +640,7 @@
       const q = document.getElementById('mine-filter').value.trim().toLowerCase();
       const base = records.filter(r => !isAdminAction(r));
       const list = q ? base.filter(r => String(r.guide || '').toLowerCase().includes(q)) : base;
-      document.getElementById('mine-list').innerHTML = list.length ? groupByReport(list).map((g,i) => cardHtml(g,'m_'+i,'guide')).join('') : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים.</div>';
+      document.getElementById('mine-list').innerHTML = list.length ? groupByReport(list).map(g => cardHtml(g,'guide')).join('') : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים.</div>';
     }
 
     function renderGradesTab() {
@@ -663,7 +672,7 @@
         <div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">ממוצע לפי יום קבוע</div>${regularDays.length ? regularDays.map(([lbl,val]) => `<div class="text-xs flex items-center gap-2"><span class="w-12">${lbl}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-blue-700 h-full" style="width:${val}%"></div></div><span>${val}%</span></div>`).join('') : '<div class="text-xs text-slate-400">אין עדיין מספיק דיווחים קבועים.</div>'}</div>
         <div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">נוכחות לפי סוג פעילות</div>${Object.keys(byType).length ? Object.entries(byType).map(([lbl,v]) => { const val = v.t?Math.round(v.p/v.t*100):0; return `<div class="text-xs flex items-center gap-2"><span class="w-28 truncate">${esc(lbl)}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-emerald-600 h-full" style="width:${val}%"></div></div><span>${val}%</span></div>`; }).join('') : '<div class="text-xs text-slate-400">אין דיווחים לשכבה.</div>'}</div>`;
 
-      document.getElementById('g-reports').innerHTML = groups.length ? groups.map((rep,i) => cardHtml(rep,'g_'+i,'admin')).join('') : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים לשכבה.</div>';
+      document.getElementById('g-reports').innerHTML = groups.length ? groups.map(rep => cardHtml(rep,'admin')).join('') : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים לשכבה.</div>';
     }
 
     function renderMissingDayBar() {
@@ -719,8 +728,8 @@
         <div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">נוכחות לפי שכבה</div>${Object.entries(byGrade).map(([g,v]) => { const pct = v.t?Math.round(v.p/v.t*100):0; return `<div class="text-xs flex items-center gap-2"><span class="w-10">${esc(g)}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-emerald-600 h-full" style="width:${pct}%"></div></div><span>${pct}%</span></div>`; }).join('')}</div>
         <div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">ממוצע נוכחות לפי יום קבוע</div>${regularDays.length ? regularDays.map(([lbl,pct]) => `<div class="text-xs flex items-center gap-2"><span class="w-12">${lbl}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-blue-700 h-full" style="width:${pct}%"></div></div><span>${pct}%</span></div>`).join('') : '<div class="text-xs text-slate-400">אין עדיין מספיק דיווחים קבועים (נדרשים לפחות 2 דיווחים ביום).</div>'}</div>`;
 
-      document.getElementById('dash-att').innerHTML = groupByReport(att).map((g,i) => cardHtml(g,'a_'+i,'admin')).join('');
-      document.getElementById('dash-adm').innerHTML = groupByReport(adm).map((g,i) => cardHtml(g,'d_'+i,'admin')).join('');
+      document.getElementById('dash-att').innerHTML = groupByReport(att).map(g => cardHtml(g,'admin')).join('');
+      document.getElementById('dash-adm').innerHTML = groupByReport(adm).map(g => cardHtml(g,'admin')).join('');
       updateKidsBadge();
     }
 
@@ -795,6 +804,15 @@
     }
 
     document.addEventListener('click', e => {
+      const actBtn = e.target.closest('[data-action][data-rep-id]');
+      if (actBtn) {
+        const repId = actBtn.dataset.repId;
+        const action = actBtn.dataset.action;
+        if (action === 'wa') return shareReportWa(repId);
+        if (action === 'pdf') return shareReportPdf(repId);
+        if (action === 'del') return delGroup(repId);
+        if (action === 'det') return toggleDetails(repId);
+      }
       const btn = e.target.closest('.edit-btn'); if (!btn) return;
       editRow = Number(btn.dataset.row) || 0; editStatus = btn.dataset.status || 'נוכח';
       document.getElementById('edit-name').textContent = btn.dataset.name;
@@ -867,9 +885,10 @@
 
     async function shareReportPdf(id) {
       const g = groupsMap[id]; if (!g) return alert('לא נמצא דיווח לייצוא PDF.');
+      const act = g.activityType || 'לא צוין';
       const el = document.createElement('div');
       el.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;padding:32px;background:#fff;direction:rtl;font-family:Heebo,sans-serif';
-      el.innerHTML = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div style="height:48px;overflow:hidden"><img src="logo.jpg" class="logo-trim-right" style="height:48px;object-fit:contain"></div><h2 style="font-size:24px;margin:0">קן מרחביה · שכבה ${esc(g.grade)}</h2></div><div>${esc(g.activityType)} · ${esc(g.date)} · מדריך: ${esc(g.guide)}</div><hr style="margin:12px 0">` + g.items.map(r => `<div>${esc(r.student)} — <b>${esc(r.status)}</b> ${esc(r.notes)}</div>`).join('');
+      el.innerHTML = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div style="height:48px;overflow:hidden"><img src="logo.jpg" class="logo-trim-right" style="height:48px;object-fit:contain"></div><h2 style="font-size:24px;margin:0">קן מרחביה · שכבה ${esc(g.grade)}</h2></div><div>${esc(act)} · ${esc(g.date)} · מדריך: ${esc(g.guide)}</div><hr style="margin:12px 0">` + g.items.map(r => `<div>${esc(r.student)} — <b>${esc(r.status)}</b> ${esc(r.notes)}</div>`).join('');
       document.body.appendChild(el);
       const canvas = await html2canvas(el, { scale: 2, useCORS: true }); el.remove();
       const { jsPDF } = window.jspdf; const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
