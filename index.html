@@ -90,7 +90,7 @@
             <option value="ז'">ז'</option><option value="ח'">ח'</option><option value="ט'">ט'</option>
             <option value="י'">י'</option><option value='י"א'>י"א</option><option value='י"ב'>י"ב</option>
           </select>
-          <input type="text" id="guide-name" oninput="onGuideNameInput()" placeholder="שם המדריך" class="px-3 py-2.5 rounded-xl border border-slate-300">
+          <input type="text" id="guide-name" oninput="onGuideNameInput()" placeholder="שם המדריך (חובה)" required class="px-3 py-2.5 rounded-xl border border-slate-300">
           <input type="date" id="activity-date" onchange="saveDraft()" class="px-3 py-2.5 rounded-xl border border-slate-300">
         </div>
         <input type="text" id="other-activity" oninput="saveDraft()" placeholder="פרט סוג פעילות..." class="hidden w-full px-3 py-2.5 rounded-xl border border-blue-300 bg-blue-50">
@@ -658,7 +658,13 @@
     async function sendReport() {
       if (isSubmitting) return;
       const grade = normGrade(document.getElementById('grade-select').value);
-      const guide = document.getElementById('guide-name').value.trim() || (role === 'admin' ? currentAdminName : 'לא צוין');
+      const guideInput = document.getElementById('guide-name');
+      const guide = guideInput.value.trim();
+      if (!guide) {
+        guideInput.focus();
+        pulseEl(guideInput);
+        return alert('חובה למלא שם מדריך לפני שליחת הדיווח.');
+      }
       const rawDate = document.getElementById('activity-date').value || todayISO();
       const date = rawDate.split('-').reverse().join('/');
       const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
