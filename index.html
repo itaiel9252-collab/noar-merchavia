@@ -344,37 +344,20 @@
 
     function applyRosterOverridesToRecords(list) {
       const custom = getCustomRoster();
-      const map = new Map();
-      list.forEach((r, idx) => {
-        const key = `${r.grade}|${String(r.student || '').trim()}`;
-        if (r.status === 'רישום' || r.status === 'מחיקה') {
-          const prev = map.get(key);
-          const rRow = Number(r.rowIndex) || 0;
-          const pRow = prev ? (Number(prev.rowIndex) || 0) : 0;
-          if (!prev || rRow >= pRow) map.set(key, { status: r.status, idx });
-        }
-      });
-      const out = list.filter(r => {
-        if (!r.student) return true;
-        const g = r.grade;
-        const name = String(r.student).trim();
-        const ov = custom[g];
-        if (r.status === 'רישום' || r.status === 'מחיקה') {
-          if (ov?.added?.includes(name) && r.status === 'מחיקה') return false;
-          if (ov?.removed?.includes(name) && r.status === 'רישום') return false;
-          const latest = map.get(`${g}|${name}`);
-          if (latest && latest.status !== r.status) return false;
-        }
-        return true;
-      });
+      const synced = list.filter(r => r.status === 'רישום' || r.status === 'מחיקה');
+      const out = list.map(r => ({ ...r }));
       Object.entries(custom).forEach(([g, ov]) => {
         (ov.added || []).forEach(name => {
-          const exists = out.some(r => r.grade === g && String(r.student || '').trim() === name && (r.status === 'רישום' || r.status === 'מחיקה'));
-          if (!exists) out.push({ date: todayISO().split('-').reverse().join('/'), time: '', grade: g, guide: 'מקומי', student: name, status: 'רישום', activityType: 'רישום חניך', notes: '[רשימה קבועה]' });
+          const hasServerDelete = synced.some(r => r.grade === g && String(r.student || '').trim() === name && r.status === 'מחיקה');
+          if (!hasServerDelete && !out.some(r => r.grade === g && String(r.student || '').trim() === name && r.status === 'רישום')) {
+            out.push({ date: todayISO().split('-').reverse().join('/'), time: '', grade: g, guide: 'מקומי', student: name, status: 'רישום', activityType: 'רישום חניך', notes: '[רשימה קבועה]' });
+          }
         });
         (ov.removed || []).forEach(name => {
-          const exists = out.some(r => r.grade === g && String(r.student || '').trim() === name && r.status === 'מחיקה');
-          if (!exists) out.push({ date: todayISO().split('-').reverse().join('/'), time: '', grade: g, guide: 'מקומי', student: name, status: 'מחיקה', activityType: 'רישום חניך', notes: '[רשימה קבועה]' });
+          const hasServerAdd = synced.some(r => r.grade === g && String(r.student || '').trim() === name && r.status === 'רישום');
+          if (!hasServerAdd && !out.some(r => r.grade === g && String(r.student || '').trim() === name && r.status === 'מחיקה')) {
+            out.push({ date: todayISO().split('-').reverse().join('/'), time: '', grade: g, guide: 'מקומי', student: name, status: 'מחיקה', activityType: 'רישום חניך', notes: '[רשימה קבועה]' });
+          }
         });
       });
       return out;
