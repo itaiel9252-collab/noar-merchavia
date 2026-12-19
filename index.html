@@ -349,14 +349,45 @@
         const out = {};
         Object.entries(raw || {}).forEach(([g, ov]) => {
           const k = normGrade(g);
-          out[k] = out[k] || { added: [], removed: [] };
-          (ov?.added || []).forEach(n => { const nn = normName(n); if (nn && !out[k].added.includes(nn)) out[k].added.push(nn); });
-          (ov?.removed || []).forEach(n => { const nn = normName(n); if (nn && !out[k].removed.includes(nn)) out[k].removed.push(nn); });
+          out[k] = out[k] || { added: [], removed: [], ts: {} };
+          (ov?.added || []).forEach(n => {
+            const nn = normName(n);
+            if (nn && !out[k].added.includes(nn)) out[k].added.push(nn);
+          });
+          (ov?.removed || []).forEach(n => {
+            const nn = normName(n);
+            if (nn && !out[k].removed.includes(nn)) out[k].removed.push(nn);
+          });
+          out[k].ts = { ...(ov?.ts || {}) };
         });
         return out;
       } catch { return {}; }
     }
     function setCustomRoster(obj) { localStorage.setItem(ROSTER_KEY, JSON.stringify(obj)); }
+
+    function markRosterRemoved(grade, name) {
+      const g = normGrade(grade);
+      const n = normName(name);
+      if (!g || !n) return;
+      const custom = getCustomRoster();
+      custom[g] = custom[g] || { added: [], removed: [], ts: {} };
+      custom[g].added = custom[g].added.filter(x => normName(x) !== n);
+      if (!custom[g].removed.some(x => normName(x) === n)) custom[g].removed.push(n);
+      custom[g].ts[n] = { action: 'removed', at: Date.now() };
+      setCustomRoster(custom);
+    }
+
+    function markRosterAdded(grade, name) {
+      const g = normGrade(grade);
+      const n = normName(name);
+      if (!g || !n) return;
+      const custom = getCustomRoster();
+      custom[g] = custom[g] || { added: [], removed: [], ts: {} };
+      custom[g].removed = custom[g].removed.filter(x => normName(x) !== n);
+      if (!custom[g].added.some(x => normName(x) === n)) custom[g].added.push(n);
+      custom[g].ts[n] = { action: 'added', at: Date.now() };
+      setCustomRoster(custom);
+    }
 
     function applyRosterOverridesToRecords(list) {
       const custom = getCustomRoster();
@@ -448,6 +479,7 @@
         document.getElementById('guide-name').value = role === 'admin' ? (currentAdminName || d.guide || '') : (deviceGuide || d.guide || '');
         document.getElementById('activity-date').value = todayISO();
         document.getElementById('other-activity').value = d.other || '';
+        if (d.grade) { loadRoster(); return true; }
         if (Array.isArray(d.roster) && d.roster.length) { roster = d.roster; renderRoster(); return true; }
       } catch {}
       return false;
@@ -525,6 +557,7 @@
       syncTodayDate(false);
       hideFormMsg();
       ['form','mine','grades','kids','dash'].forEach(x => document.getElementById('tab-view-' + x).classList.toggle('hidden', x !== t));
+      if (t === 'form' && document.getElementById('grade-select').value) loadRoster();
       if (t === 'kids') {
         localStorage.setItem(SEEN_ALERTS_KEY, getKidsAlertFingerprint());
         updateKidsBadge();
@@ -545,6 +578,9 @@
         if (!Array.isArray(data)) return;
         records = applyRosterOverridesToRecords(data);
         updateKidsBadge();
+        if (!document.getElementById('tab-view-form').classList.contains('hidden') && document.getElementById('grade-select').value) {
+          loadRoster();
+        }
         if (forceRender) {
           if (role === 'admin') { renderDash(); renderGradesTab(); renderKidsTab(); }
           else renderMine();
@@ -556,8 +592,9 @@
       const grade = normGrade(g);
       if (!grade) return [];
       const custom = getCustomRoster();
-      const localRemoved = new Set((custom[grade]?.removed || []).map(normName).filter(Boolean));
-      const localAdded = (custom[grade]?.added || []).map(normName).filter(Boolean);
+      const ov = custom[grade] || { added: [], removed: [], ts: {} };
+      const removed = new Set((ov.removed || []).map(normName).filter(Boolean));
+      const added = new Set((ov.added || []).map(normName).filter(Boolean));
 
       const latestActionByKid = new Map();
       records.forEach((r, idx) => {
@@ -566,17 +603,14 @@
         const name = normName(r.student);
         const score = (Number(r.rowIndex) || 0) * 100000 + idx;
         const prev = latestActionByKid.get(name);
-        if (!prev || score >= prev.score) {
-          latestActionByKid.set(name, { status: r.status, score });
-        }
+        if (!prev || score >= prev.score) latestActionByKid.set(name, { status: r.status, score });
       });
 
-      const removed = new Set(localRemoved);
-      const added = new Set(localAdded);
-
       latestActionByKid.forEach((val, name) => {
-        if (val.status === 'מחיקה' && !localAdded.includes(name)) removed.add(name);
-        if (val.status === 'רישום' && !localRemoved.has(name)) added.add(name);
+        const localMeta = ov.ts?.[name];
+        if (localMeta && (Date.now() - localMeta.at) < 15000) return;
+        if (val.status === 'מחיקה') { removed.add(name); added.delete(name); }
+        if (val.status === 'רישום' && !removed.has(name)) { added.add(name); }
       });
 
       const fromSheet = records
@@ -608,11 +642,7 @@
       renderRoster();
       saveDraft();
       if (role === 'admin' && g && name) {
-        const custom = getCustomRoster();
-        custom[g] = custom[g] || { added: [], removed: [] };
-        custom[g].added = custom[g].added.filter(x => normName(x) !== name);
-        if (!custom[g].removed.some(x => normName(x) === name)) custom[g].removed.push(name);
-        setCustomRoster(custom);
+        markRosterRemoved(g, name);
         await syncRosterAction(g, name, 'מחיקה');
       }
     }
@@ -622,11 +652,7 @@
       const g = normGrade(document.getElementById('grade-select').value);
       const needsApproval = isNew || role !== 'admin';
       if (!needsApproval && g) {
-        const custom = getCustomRoster();
-        custom[g] = custom[g] || { added: [], removed: [] };
-        custom[g].removed = custom[g].removed.filter(x => normName(x) !== name);
-        if (!custom[g].added.some(x => normName(x) === name)) custom[g].added.push(name);
-        setCustomRoster(custom);
+        markRosterAdded(g, name);
       }
       roster.push({ name, status: 'נוכח', notes: '', notifyAdmin: needsApproval, isNew: needsApproval });
       inp.value = ''; renderRoster(); saveDraft();
@@ -938,20 +964,16 @@
     async function addRosterKidFromAdmin() {
       const g = normGrade(document.getElementById('k-grade').value), name = normName(document.getElementById('k-add-name').value);
       if (!g || !name) return alert('בחר שכבה והזן שם חניך.');
-      const custom = getCustomRoster(); custom[g] = custom[g] || { added: [], removed: [] };
-      custom[g].removed = custom[g].removed.filter(x => normName(x) !== name);
-      if (!custom[g].added.some(x => normName(x) === name)) custom[g].added.push(name);
-      setCustomRoster(custom); document.getElementById('k-add-name').value = ''; renderKidsTab();
+      markRosterAdded(g, name);
+      document.getElementById('k-add-name').value = ''; renderKidsTab();
       await syncRosterAction(g, name, 'רישום');
     }
     async function removeRosterKidFromAdmin(g, name) {
       const cleanGrade = normGrade(g);
       const cleanName = normName(name);
       if (!confirm(`להסיר את ${cleanName} מרשימת השכבה הקבועה?`)) return;
-      const custom = getCustomRoster(); custom[cleanGrade] = custom[cleanGrade] || { added: [], removed: [] };
-      custom[cleanGrade].added = custom[cleanGrade].added.filter(x => normName(x) !== cleanName);
-      if (!custom[cleanGrade].removed.some(x => normName(x) === cleanName)) custom[cleanGrade].removed.push(cleanName);
-      setCustomRoster(custom); renderKidsTab();
+      markRosterRemoved(cleanGrade, cleanName);
+      renderKidsTab();
       await syncRosterAction(cleanGrade, cleanName, 'מחיקה');
     }
 
@@ -1014,10 +1036,7 @@
     async function approvePendingRosterKid(grade, name, rowIndex, notes) {
       const cleanGrade = normGrade(grade);
       const cleanName = normName(name);
-      const custom = getCustomRoster(); custom[cleanGrade] = custom[cleanGrade] || { added: [], removed: [] };
-      custom[cleanGrade].removed = custom[cleanGrade].removed.filter(x => normName(x) !== cleanName);
-      if (!custom[cleanGrade].added.some(x => normName(x) === cleanName)) custom[cleanGrade].added.push(cleanName);
-      setCustomRoster(custom);
+      markRosterAdded(cleanGrade, cleanName);
       records = records.map(r => {
         const match = (rowIndex && Number(r.rowIndex) === Number(rowIndex)) || (!rowIndex && normGrade(r.grade) === cleanGrade && normName(r.student) === cleanName && isPendingNew(r));
         return match ? { ...r, notes: String(r.notes || notes || '').replace('[ממתין לאישור]', '[מאושר]').replace('[יידוע רכזת]', '[טופל]') } : r;
