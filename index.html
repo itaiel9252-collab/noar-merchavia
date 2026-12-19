@@ -100,12 +100,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
           <input type="text" id="roster-search" oninput="renderRoster()" placeholder="חיפוש חניך..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
-          <button type="button" onclick="setAllRoster('נוכח')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">כולם הגיעו</button>
           <button type="button" onclick="setAllRoster('חסר')" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm font-bold">נקה הכל</button>
-        </div>
-        <div class="flex gap-2">
-          <input type="text" id="add-guest" placeholder="הוסף אורח / חניך חד-פעמי לדיווח זה..." class="flex-1 px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-sm">
-          <button type="button" onclick="addGuestStudent()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 rounded-xl text-sm whitespace-nowrap">+ אורח</button>
         </div>
         <div id="students-box" class="space-y-3"></div>
         <p id="form-msg" class="hidden text-center text-sm font-bold p-3 rounded-xl"></p>
@@ -353,6 +348,7 @@
     function setCustomRoster(obj) { localStorage.setItem(ROSTER_KEY, JSON.stringify(obj)); }
 
     function markRosterRemoved(grade, name) {
+      if (role !== 'admin') return;
       const g = normGrade(grade), n = normName(name);
       if (!g || !n) return;
       const custom = getCustomRoster();
@@ -364,6 +360,7 @@
     }
 
     function markRosterAdded(grade, name) {
+      if (role !== 'admin') return;
       const g = normGrade(grade), n = normName(name);
       if (!g || !n) return;
       const custom = getCustomRoster();
@@ -613,25 +610,8 @@
 
     function loadRoster() {
       const g = document.getElementById('grade-select').value;
-      roster = getGradeRosterNames(g).map(name => ({ name, status: 'נוכח', notes: '', notifyAdmin: false, isGuest: false }));
+      roster = getGradeRosterNames(g).map(name => ({ name, status: 'נוכח', notes: '', notifyAdmin: false }));
       renderRoster(); saveDraft();
-    }
-
-    function addGuestStudent() {
-      const inp = document.getElementById('add-guest');
-      const name = normName(inp.value);
-      if (!name) return;
-      roster.push({ name, status: 'נוכח', notes: '[חד-פעמי]', notifyAdmin: false, isGuest: true });
-      inp.value = '';
-      renderRoster();
-      saveDraft();
-    }
-
-    function removeGuestAt(index) {
-      if (!roster[index]?.isGuest) return;
-      roster.splice(index, 1);
-      renderRoster();
-      saveDraft();
     }
 
     function setAllRoster(st) { roster.forEach(s => s.status = st); renderRoster(); saveDraft(); }
@@ -657,14 +637,13 @@
       updateRosterCounter();
       const q = (document.getElementById('roster-search').value || '').trim().toLowerCase();
       document.getElementById('students-box').innerHTML = roster.map((s, i) => ({s,i})).filter(({s}) => !q || s.name.toLowerCase().includes(q)).map(({s,i}) => `
-        <div class="p-3.5 rounded-xl border ${s.isGuest ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'} space-y-2.5">
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-bold text-base">${esc(s.name)} ${s.isGuest ? '<span class="text-xs bg-amber-200 px-2 py-0.5 rounded-full mr-1">חד-פעמי</span>' : ''}</div>
-            ${s.isGuest ? `<button type="button" onclick="removeGuestAt(${i})" class="text-xs font-bold text-red-600 px-2.5 py-1 rounded-lg bg-red-50 border border-red-200">הסר אורח</button>` : ''}
+            <div class="font-bold text-base">${esc(s.name)}</div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             ${['נוכח','איחור','חסר'].map(st => `<button type="button" onclick="roster[${i}].status='${st}';renderRoster();saveDraft();pulseEl(document.getElementById('rb-${i}-${st}'))" id="rb-${i}-${st}" class="px-4 py-2 rounded-xl text-sm font-extrabold border ${s.status===st ? (st==='נוכח'?'bg-emerald-600 text-white border-emerald-600':st==='איחור'?'bg-amber-500 text-white border-amber-500':'bg-red-600 text-white border-red-600') : 'bg-white text-slate-700 border-slate-300'}">${st}</button>`).join('')}
-            <input type="text" value="${esc(s.isGuest ? s.notes.replace('[חד-פעמי]','').trim() : s.notes)}" oninput="roster[${i}].notes=(roster[${i}].isGuest?'[חד-פעמי] ':'')+this.value;saveDraft()" placeholder="הערה לחניך" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <input type="text" value="${esc(s.notes)}" oninput="roster[${i}].notes=this.value;saveDraft()" placeholder="הערה לחניך" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
             <label class="flex items-center gap-2 text-sm font-bold text-blue-950 bg-blue-50 px-3 py-2 rounded-xl border border-blue-200 cursor-pointer shrink-0">
               <input type="checkbox" class="w-4 h-4" ${s.notifyAdmin ? 'checked' : ''} onchange="roster[${i}].notifyAdmin=this.checked;saveDraft()"> יידע רכזת
             </label>
@@ -686,7 +665,7 @@
       let activityType = document.getElementById('activity-type').value;
       if (activityType === 'אחר') activityType = 'אחר: ' + (document.getElementById('other-activity').value.trim() || 'אחר');
       if (!grade || !roster.length) return alert('בחר שכבה והוסף חניכים.');
-      const missingNotifyNote = roster.find(s => s.notifyAdmin && !s.notes.replace('[חד-פעמי]','').trim());
+      const missingNotifyNote = roster.find(s => s.notifyAdmin && !s.notes.trim());
       if (missingNotifyNote) return alert(`חובה לכתוב הערה עבור "${missingNotifyNote.name}" כשמסמנים יידוע רכזת.`);
       const dup = records.some(r => !isAdminAction(r) && toISO(r.date) === rawDate && normGrade(r.grade) === grade && r.activityType === activityType);
       if (dup && !confirm('כבר קיים דיווח לאותה שכבה, תאריך וסוג פעילות. לשלוח בכל זאת?')) return;
@@ -699,7 +678,7 @@
         }
         const recs = roster.map(s => ({
           date, time, grade, guide, student: s.name, status: s.status, activityType,
-          notes: `${s.isGuest ? '[חד-פעמי] ' : ''}${s.notifyAdmin ? '[יידוע רכזת] ' : ''}${s.notes.replace('[חד-פעמי]','').trim()}`.trim()
+          notes: `${s.notifyAdmin ? '[יידוע רכזת] ' : ''}${s.notes.trim()}`.trim()
         }));
         records = [...records, ...recs];
         clearDraft();
@@ -913,6 +892,7 @@
     }
 
     async function syncRosterAction(grade, student, status) {
+      if (role !== 'admin') return;
       const cleanGrade = normGrade(grade), cleanName = normName(student);
       const date = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' });
       const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
@@ -922,6 +902,7 @@
     }
 
     async function addRosterKidFromAdmin() {
+      if (role !== 'admin') return;
       const g = normGrade(document.getElementById('k-grade').value), name = normName(document.getElementById('k-add-name').value);
       if (!g || !name) return alert('בחר שכבה והזן שם חניך.');
       markRosterAdded(g, name);
@@ -929,6 +910,7 @@
       await syncRosterAction(g, name, 'רישום');
     }
     async function removeRosterKidFromAdmin(g, name) {
+      if (role !== 'admin') return;
       const cleanGrade = normGrade(g), cleanName = normName(name);
       if (!confirm(`להסיר את ${cleanName} מרשימת השכבה הקבועה?`)) return;
       markRosterRemoved(cleanGrade, cleanName);
